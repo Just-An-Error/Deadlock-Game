@@ -1,0 +1,62 @@
+<section class="history-page">
+  <h1 class="page-title">{{ t('history.title') }}</h1>
+  <p class="page-sub">{{ t('history.subtitle') }}</p>
+
+  <div class="stat-row">
+    <div class="stat-card">
+      <span class="stat-value">{{ history.streak() }}</span>
+      <span class="stat-label">
+        @if (history.streak() === 1) {
+          {{ t('history.streakDay') }}
+        } @else {
+          {{ t('history.streakDays', { n: history.streak() }) }}
+        }
+      </span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-value">{{ history.summitCount() }}</span>
+      <span class="stat-label">{{ t('history.summits') }}</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-value">
+        @if (history.best(); as best) {
+          {{ best.altitude }}{{ t('history.meters') }}
+        } @else {
+          —
+        }
+      </span>
+      <span class="stat-label">{{ t('history.best') }}</span>
+    </div>
+  </div>
+
+  @if (history.entries().length === 0) {
+    <div class="empty">
+      <h2>{{ t('history.empty.title') }}</h2>
+      <p>{{ t('history.empty.body') }}</p>
+      <a class="btn primary" routerLink="/play">{{ t('history.empty.cta') }}</a>
+    </div>
+  } @else {
+    <ul class="runs">
+      @for (entry of history.entries(); track entry.date) {
+        <li class="run">
+          <div class="run-head">
+            <time class="run-date" [attr.datetime]="entry.date">{{ entry.date }}</time>
+            <span class="run-alt">{{ entry.altitude }} {{ t('history.meters') }}</span>
+            @if (entry.summit) {
+              <span class="run-summit" [title]="t('play.results.summitReached')">▲</span>
+            }
+          </div>
+          <div class="run-tiers" [attr.aria-label]="t('play.results.reviewTitle')">
+            @for (tier of entry.tiersReached; track $index) {
+              <span
+                class="mini-badge"
+                [style.background]="tierColor(tier)"
+                [title]="t('play.results.reviewTitle')"
+              >{{ tierShort(tier) }}</span>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</section>

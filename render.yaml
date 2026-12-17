@@ -1,0 +1,29 @@
+# Render Blueprint — Soulspire API
+# Deploys the single-container image (Dockerfile at repo root: server + client in wwwroot).
+# Render -> New -> Blueprint -> pick this repo.
+#
+# TODO-OWNER: after the first deploy, set `AllowedOrigins` in the Render dashboard
+# (Environment) to your client origin, e.g. https://soulspire.netlify.app — only needed
+# for the split-hosting option (client on Netlify, API here). Same-origin deploys
+# (client served from wwwroot by this container) do not need it.
+
+services:
+  - type: web
+    name: soulspire-api
+    runtime: docker
+    plan: free
+    region: eu
+    # Repo root is the build context; the Dockerfile lives there.
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/daily
+    envVars:
+      - key: ASPNETCORE_URLS
+        value: http://+:8080
+      # TODO-OWNER: set to your Netlify/site origin (or leave unset for same-origin use)
+      - key: AllowedOrigins
+        sync: false
+    disk:
+      name: soulspire-data
+      mountPath: /app/data
+      sizeGB: 1

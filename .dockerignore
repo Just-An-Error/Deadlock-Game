@@ -1,0 +1,30 @@
+# Build context exclusions (repo root)
+# Keeps the Docker build context small and avoids copying host artifacts.
+
+# Version control
+.git
+.gitignore
+
+# Node / client build artifacts
+client/node_modules
+client/dist
+client/.angular
+client/.vscode
+client/coverage
+client/npm-debug.log*
+
+# .NET build artifacts
+**/bin
+**/obj
+server.Tests/TestResults
+
+# Docs and CI (not needed inside the image)
+docs
+.github
+
+# Local portfolios / unrelated files at repo root
+Portafoglio
+
+# OS / editor noise
+**/.DS_Store
+**/Thumbs.db

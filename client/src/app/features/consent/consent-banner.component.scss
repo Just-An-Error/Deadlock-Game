@@ -1,0 +1,116 @@
+@use '../../../app/core/theme/tokens' as *;
+
+.consent {
+  position: fixed;
+  inset: auto var(--sp-3) var(--sp-3) var(--sp-3);
+  display: flex;
+  justify-content: center;
+  z-index: 50;
+  pointer-events: none;
+}
+
+.consent-card {
+  pointer-events: auto;
+  max-width: 560px;
+  width: 100%;
+  background: var(--c-panel);
+  border: 1px solid var(--c-line);
+  border-radius: var(--radius-l);
+  padding: var(--sp-4) var(--sp-6);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+  animation: consent-rise var(--dur-slow) var(--ease-out);
+}
+
+@keyframes consent-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.consent-title {
+  margin: 0 0 var(--sp-2);
+  font-size: 1.05rem;
+  color: var(--c-amber-hi);
+}
+
+.consent-body {
+  margin: 0 0 var(--sp-2);
+  color: var(--c-muted);
+  font-size: 0.9rem;
+}
+
+.consent-details-toggle {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--c-teal);
+  font-size: 0.85rem;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.consent-details {
+  margin: var(--sp-2) 0 0;
+  padding-left: 1.2rem;
+  color: var(--c-faint);
+  font-size: 0.85rem;
+
+  li + li {
+    margin-top: 2px;
+  }
+}
+
+.consent-actions {
+  display: flex;
+  gap: var(--sp-3);
+  margin-top: var(--sp-4);
+}
+
+.btn {
+  flex: 1;
+  padding: var(--sp-2) var(--sp-4);
+  border-radius: var(--radius-m);
+  border: 1px solid var(--c-line);
+  font-weight: 600;
+  cursor: pointer;
+  transition: filter var(--dur-fast) var(--ease-out);
+
+  &:hover {
+    filter: brightness(1.15);
+  }
+}
+
+.accept {
+  background: var(--c-amber);
+  color: #241503;
+  border-color: transparent;
+}
+
+.decline {
+  background: transparent;
+  color: var(--c-text);
+}
+
+.consent-link {
+  display: inline-block;
+  margin-top: var(--sp-3);
+  font-size: 0.8rem;
+  color: var(--c-faint);
+}
+
+@media (max-width: 480px) {
+  .consent {
+    inset: auto var(--sp-2) var(--sp-2) var(--sp-2);
+  }
+
+  .consent-actions {
+    flex-direction: column;
+  }
+}

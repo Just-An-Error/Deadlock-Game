@@ -1,0 +1,252 @@
+@if (phase() === 'loading') {
+  <section class="climb loading-state" aria-busy="true">
+    <p class="mystic">{{ t('home.loading') }}</p>
+  </section>
+} @else if (daily() === null) {
+  <section class="climb loading-state">
+    <p class="error-text">{{ loadError() || t('home.error') }}</p>
+    <button type="button" class="btn ghost" (click)="retryLoad()">
+      {{ t('generic.retry') }}
+    </button>
+  </section>
+} @else if (phase() === 'question') {
+  <section class="climb">
+    <!-- progress dots -->
+    <div class="dots" role="list" [attr.aria-label]="t('play.question')">
+      @for (r of results(); track r.index) {
+        <span
+          class="dot"
+          role="listitem"
+          [class.hit]="r.correct"
+          [style.background]="r.correct && r.tier ? tierColor(r.tier) : 'transparent'"
+        ></span>
+      }
+      @if (feedback() === null) {
+        <span class="dot current" aria-hidden="true"></span>
+      }
+    </div>
+
+    <!-- question card -->
+    <article
+      class="qcard"
+      [class.shake]="shake()"
+      [class.answered]="feedback() !== null"
+    >
+      <header class="qcard-head">
+        <span class="qcount">
+          {{ t('play.question') }} {{ displayedIndex() + 1 }} {{ t('play.of') }} 7
+        </span>
+        @if (feedback() === null) {
+          <span class="timer" [attr.aria-label]="secondsLeft() + ' ' + t('play.timeLeft')">
+            <svg class="ring" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+              <circle class="ring-bg" cx="32" cy="32" r="26" />
+              <circle
+                class="ring-fg"
+                cx="32"
+                cy="32"
+                r="26"
+                [style.stroke]="secondsLeft() <= 5 ? 'var(--c-danger)' : 'var(--c-amber)'"
+                [style.stroke-dasharray]="ringCircumference"
+                [style.stroke-dashoffset]="ringOffset()"
+              />
+            </svg>
+            <span class="timer-num" [class.urgent]="secondsLeft() <= 5">{{ secondsLeft() }}</span>
+          </span>
+        }
+      </header>
+
+      <h2 class="prompt">{{ prompt() }}</h2>
+
+      @if (feedback() === null) {
+        <div class="answer-row">
+          <label class="sr-only" for="answer-input">{{ t('play.placeholder') }}</label>
+          <input
+            #answerInput
+            id="answer-input"
+            class="answer-input"
+            type="text"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            [value]="guess()"
+            (input)="guess.set($any($event.target).value)"
+            (keydown)="onInputKeydown($event)"
+            [disabled]="pending()"
+            [attr.aria-busy]="pending()"
+          />
+          <button
+            type="button"
+            class="btn primary"
+            (click)="submit()"
+            [disabled]="pending() || guess().trim() === ''"
+          >
+            {{ pending() ? t('play.submitting') : t('play.submit') }}
+          </button>
+          <button
+            type="button"
+            class="btn ghost"
+            (click)="skipQuestion()"
+            [disabled]="pending()"
+          >
+            {{ t('play.skip') }}
+          </button>
+        </div>
+        @if (!consentAsked()) {
+          <p class="consent-hint">{{ t('play.consentHint') }}</p>
+        }
+      }
+    </article>
+
+    <!-- feedback panel -->
+    @if (feedback(); as fb) {
+      <div
+        class="feedback"
+        [class.good]="fb.kind === 'correct'"
+        [class.bad]="fb.kind === 'wrong' || fb.kind === 'timeout'"
+        aria-live="assertive"
+      >
+        @switch (fb.kind) {
+          @case ('correct') {
+            <span
+              class="tier-badge"
+              [style.--tier-color]="tierColor(fb.tier ?? 1)"
+            >
+              <span class="tier-label">{{ tierName(fb.tier ?? 1) }}</span>
+              <span class="tier-meters">{{ t('play.metersGained', { n: fb.meters ?? 0 }) }}</span>
+            </span>
+            <p class="fb-line">
+              {{ t('play.correct') }}
+              @if (fb.entityName) {
+                <strong>{{ fb.entityName }}</strong>
+              }
+            </p>
+          }
+          @case ('suggestion') {
+            <p class="fb-line">
+              {{ t('play.suggestionPrefix') }}
+              <button type="button" class="chip" (click)="acceptSuggestion()">
+                {{ fb.suggestionName }}?
+              </button>
+            </p>
+            <p class="fb-sub">{{ t('play.wrong') }}</p>
+          }
+          @case ('wrong') {
+            <p class="fb-line">{{ t('play.wrong') }}</p>
+          }
+          @case ('timeout') {
+            <p class="fb-line">{{ t('play.timeout') }}</p>
+            <p class="fb-sub">{{ t('play.skipped') }}</p>
+          }
+          @case ('skipped') {
+            <p class="fb-line">{{ t('play.skipped') }}</p>
+          }
+          @default {
+            <p class="fb-line error-text">{{ fb.message }}</p>
+          }
+        }
+
+        <button #nextBtn type="button" class="btn next" (click)="next()">
+          @if (progress.completed()) {
+            {{ t('play.seeResults') }}
+          } @else {
+            {{ t('play.next') }}
+          }
+        </button>
+      </div>
+    }
+  </section>
+} @else {
+  <!-- ============ RESULTS ============ -->
+  <section class="climb results">
+    <h2 class="results-title">{{ t('play.results.title') }}</h2>
+
+    <div class="alt-block" [class.summit]="summitReached()">
+      @if (summitReached()) {
+        <p class="summit-flag">{{ t('play.results.summitReached') }}</p>
+      }
+      <p class="alt-value">
+        {{ altitude() }} <span class="alt-unit">m</span>
+      </p>
+      @if (!summitReached()) {
+        <p class="alt-gap">{{ t('play.results.summitShort', { n: summitGap() }) }}</p>
+      }
+      <div
+        class="alt-bar"
+        role="progressbar"
+        [attr.aria-valuenow]="altitude()"
+        aria-valuemin="0"
+        [attr.aria-valuemax]="summit"
+      >
+        <div class="alt-fill" [style.width.%]="altitudeRatio() * 100"></div>
+        <span class="summit-mark" style="left: 100%" aria-hidden="true"></span>
+      </div>
+      <p class="streak-line">
+        @if (streak() > 1) {
+          {{ t('play.results.streak', { n: streak() }) }}
+        } @else if (streak() === 1) {
+          {{ t('play.results.streak1') }}
+        }
+      </p>
+    </div>
+
+    <div class="share-row">
+      <button type="button" class="btn primary" (click)="copyShare()">
+        {{ copied() ? t('play.results.copied') : t('play.results.share') }}
+      </button>
+      <a class="btn ghost" routerLink="/history">{{ t('play.results.history') }}</a>
+    </div>
+
+    <details class="share-raw" open>
+      <summary>{{ t('play.results.share') }}</summary>
+      <pre class="share-text">{{ shareText() }}</pre>
+    </details>
+
+    <section class="review" aria-labelledby="review-title">
+      <h3 id="review-title" class="section-title">{{ t('play.results.reviewTitle') }}</h3>
+      <p class="review-hint">{{ t('play.results.reviewHint') }}</p>
+
+      @if (answersError()) {
+        <p class="error-text">
+          {{ t('play.results.answersError') }}
+          <button type="button" class="chip" (click)="fetchAnswers()">
+            {{ t('generic.retry') }}
+          </button>
+        </p>
+      } @else if (answers() === null) {
+        <p class="mystic" aria-busy="true">{{ t('play.results.loadingAnswers') }}</p>
+      } @else {
+        @for (q of answers()!.questions; track q.index) {
+          <article class="review-q">
+            <h4 class="review-prompt">
+              {{ i18n.lang() === 'it' ? q.promptIt || q.prompt : q.prompt }}
+            </h4>
+            <ul class="answer-list">
+              @for (a of q.answers; track a.id) {
+                <li class="answer-item" [style.--tier-color]="tierColor(a.tier)">
+                  <span class="a-name">{{ a.name }}</span>
+                  <span class="a-tier">{{ tierName(a.tier) }} · {{ a.meters }} m</span>
+                  <span class="a-blurb">{{ blurb(a) }}</span>
+                </li>
+              }
+            </ul>
+            @if (playerResult(q.index); as mine) {
+              <p
+                class="mine-line"
+                [class.hit]="mine.correct"
+                [class.miss]="!mine.correct"
+              >
+                @if (mine.correct) {
+                  {{ t('play.correct') }} {{ mine.entityName }} — {{ t('play.metersGained', { n: mine.meters }) }}
+                } @else if (mine.timedOut) {
+                  {{ t('play.timeout') }}
+                } @else {
+                  {{ t('play.skipped') }}
+                }
+              </p>
+            }
+          </article>
+        }
+      }
+    </section>
+  </section>
+}

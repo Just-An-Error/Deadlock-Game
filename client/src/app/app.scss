@@ -1,0 +1,48 @@
+:host {
+  display: block;
+  min-height: 100dvh;
+  position: relative;
+  z-index: 1;
+}
+
+// Fixed scene layer BEHIND all content. The 3D agent mounts its canvas into
+// #scene-host (orchestrator wires it); content sits above on z-index 1.
+#scene-host {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  // Keep it truly empty-looking until the scene mounts.
+  background: transparent;
+}
+
+.shell-main {
+  position: relative;
+  z-index: 1;
+  min-height: calc(100dvh - 120px);
+  padding: var(--sp-4);
+  max-width: 880px;
+  margin: 0 auto;
+  width: 100%;
+
+  @media (max-width: 480px) {
+    padding: var(--sp-3);
+    min-height: calc(100dvh - 104px);
+  }
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 10;
+  background: var(--c-panel);
+  color: var(--c-amber-hi);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--radius-s);
+
+  &:focus {
+    left: var(--sp-2);
+    top: var(--sp-2);
+  }
+}

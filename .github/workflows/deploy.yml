@@ -1,0 +1,93 @@
+# SCAFFOLD — manual deployment workflow. DO NOT wire to push.
+# Runs ONLY when triggered by hand (workflow_dispatch) or via `gh workflow run deploy.yml`.
+# It builds the client and uploads it as an artifact; the actual deployment steps are
+# placeholders to be filled in by the project owner (see comments below).
+
+name: Deploy (manual scaffold)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-client:
+    name: Build client artifact
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build (production)
+        run: npm run build -- --configuration production
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: soulspire-client
+          path: client/dist/soulspire/browser
+          retention-days: 7
+
+  # ------------------------------------------------------------------
+  # PLACEHOLDER deploy job — intentionally inert (the job exits immediately).
+  # Pick ONE of the options below, uncomment it, and delete the other.
+  # ------------------------------------------------------------------
+  deploy:
+    name: Deploy (placeholder — configure me)
+    runs-on: ubuntu-latest
+    needs: build-client
+    steps:
+      - name: Placeholder (no-op)
+        run: echo "Deploy scaffold — no deployment configured. See comments in .github/workflows/deploy.yml"
+
+      # ---------------------------------------------------------------
+      # OPTION 1 — GitHub Pages (static client only, no API).
+      # Requires Settings -> Pages -> Source: "GitHub Actions", plus a
+      # `permissions` block granting `pages: write` and `id-token: write`
+      # on this job, and a 404.html/SPA fallback strategy (Pages serves
+      # static files; the SPA redirect must be handled client-side).
+      #
+      # - name: Download artifact
+      #   uses: actions/download-artifact@v4
+      #   with:
+      #     name: soulspire-client
+      #     path: dist
+      # - name: Upload Pages artifact
+      #   uses: actions/upload-pages-artifact@v3
+      #   with:
+      #     path: dist
+      # - name: Deploy to GitHub Pages
+      #   id: deployment
+      #   uses: actions/deploy-pages@v4
+      #
+      # NOTE: with the API hosted elsewhere (Render), the client must be
+      # built with apiBaseUrl set — see docs/DEPLOY.md (Option B, step B1).
+      # ---------------------------------------------------------------
+
+      # ---------------------------------------------------------------
+      # OPTION 2 — Render / other hooks.
+      # Render deploys automatically from the repo via render.yaml
+      # (blueprint) — no workflow needed unless you want to trigger it:
+      #
+      # - name: Trigger Render deploy hook
+      #   env:
+      #     RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+      #   run: curl -sS -X POST "$RENDER_DEPLOY_HOOK_URL"
+      #
+      # Add the hook URL as a repository secret (Settings -> Secrets and
+      # variables -> Actions). Same apiBaseUrl requirement as above.
+      # ---------------------------------------------------------------

@@ -1,0 +1,37 @@
+:host {
+  display: block;
+}
+
+.privacy-page {
+  padding: var(--sp-6) 0 var(--sp-8);
+  max-width: 640px;
+
+  .page-title {
+    font-family: var(--font-display);
+    color: var(--c-amber-hi);
+    margin: 0 0 var(--sp-2);
+  }
+
+  .note {
+    color: var(--c-faint);
+    font-size: 0.85rem;
+  }
+
+  h2 {
+    font-family: var(--font-display);
+    color: var(--c-text);
+    font-size: 1.15rem;
+    margin: var(--sp-6) 0 var(--sp-2);
+  }
+
+  p {
+    color: var(--c-muted);
+    margin: 0 0 var(--sp-3);
+  }
+
+  .back {
+    display: inline-block;
+    margin-top: var(--sp-4);
+    color: var(--c-teal);
+  }
+}

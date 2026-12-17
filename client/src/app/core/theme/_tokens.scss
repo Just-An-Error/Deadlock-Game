@@ -1,0 +1,64 @@
+// Soulspire design tokens — Deadlock-inspired palette (original, no Valve assets).
+// Amber soul-light + occult teal on deep stone. No external fonts (privacy: zero third-party requests).
+
+:root {
+  // Base
+  --c-bg-900: #0a0c0f;
+  --c-bg-800: #101418;
+  --c-bg-700: #171c22;
+  --c-panel: #14181de6; // translucent panel
+  --c-line: #2a323a;
+
+  // Accent
+  --c-amber: #f0a63f;
+  --c-amber-hi: #ffd27a;
+  --c-teal: #3fd0a4;
+  --c-teal-dim: #2a7a63;
+  --c-danger: #e05555;
+
+  // Text
+  --c-text: #ece7da;
+  --c-muted: #9aa3a8;
+  --c-faint: #5d666d;
+
+  // Typography (system-only stacks — see PRIVACY.md)
+  --font-display: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif;
+  --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Code', 'SF Mono', Consolas, Menlo, monospace;
+
+  // Spacing / radius / motion
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --radius-s: 6px;
+  --radius-m: 10px;
+  --radius-l: 16px;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 120ms;
+  --dur-med: 260ms;
+  --dur-slow: 600ms;
+
+  // Tier ramp (mirrors TIER_COLORS in api.models.ts)
+  --t1: #6f7d85;
+  --t2: #7f9e6f;
+  --t3: #4fae9d;
+  --t4: #3fd0a4;
+  --t5: #6cc3e8;
+  --t6: #f0a63f;
+  --t7: #ffd27a;
+
+  // Elevation of soul-glow shadows
+  --glow-amber: 0 0 24px rgba(240, 166, 63, 0.25);
+  --glow-teal: 0 0 24px rgba(63, 208, 164, 0.22);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-med: 0ms;
+    --dur-slow: 0ms;
+  }
+}

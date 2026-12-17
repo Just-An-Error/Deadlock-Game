@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  backend:
+    name: Backend — build & test (.NET 10)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      # No .sln in the repo — target the two projects directly.
+      - name: Restore
+        run: |
+          dotnet restore server/Soulspire.Server.csproj
+          dotnet restore server.Tests/Soulspire.Server.Tests.csproj
+
+      - name: Build
+        run: dotnet build server/Soulspire.Server.csproj -c Release --no-restore
+
+      - name: Test
+        run: dotnet test server.Tests/Soulspire.Server.Tests.csproj -c Release --no-build --logger "console;verbosity=normal"
+
+  frontend:
+    name: Frontend — build & test (Angular 22)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build (production)
+        run: npm run build -- --configuration production
+
+      # NOTE (documented deviation from the brief): Angular 22's unit-test builder in this
+      # repo runs Vitest with a jsdom environment, and the `--browsers` option requires an
+      # extra browser-provider package (@vitest/browser-playwright / -webdriverio / -preview)
+      # that this project does not ship. Verified locally: `--browsers=ChromeHeadless`
+      # hard-fails at startup, while the default runner is already headless and non-watch
+      # in CI. If a browser provider is ever added, append the flag again.
+      - name: Test (headless, watch=false)
+        env:
+          CHROME_BIN: /usr/bin/google-chrome
+        run: npm test -- --watch=false
+        continue-on-error: false

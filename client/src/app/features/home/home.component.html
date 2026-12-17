@@ -1,0 +1,46 @@
+<section class="hero">
+  <p class="kicker">{{ t('home.day') }} {{ dayNumber() ?? '—' }}</p>
+  <h1 class="display-title">{{ t('home.title') }}</h1>
+  <p class="subtitle">{{ t('home.subtitle') }}</p>
+
+  <a class="cta" routerLink="/play">{{ t('home.playCta') }}</a>
+
+  <p class="date-line">
+    <time [attr.datetime]="today">{{ today }}</time>
+  </p>
+</section>
+
+<section class="how" aria-labelledby="how-title">
+  <h2 id="how-title" class="section-title">{{ t('home.how.title') }}</h2>
+  <div class="steps">
+    <article class="step">
+      <span class="step-num" aria-hidden="true">1</span>
+      <h3>{{ t('home.how.step1.title') }}</h3>
+      <p>{{ t('home.how.step1.body') }}</p>
+    </article>
+    <article class="step">
+      <span class="step-num" aria-hidden="true">2</span>
+      <h3>{{ t('home.how.step2.title') }}</h3>
+      <p>{{ t('home.how.step2.body') }}</p>
+    </article>
+    <article class="step">
+      <span class="step-num" aria-hidden="true">3</span>
+      <h3>{{ t('home.how.step3.title') }}</h3>
+      <p>{{ t('home.how.step3.body') }}</p>
+    </article>
+  </div>
+</section>
+
+<section class="tiers" aria-labelledby="tiers-title">
+  <h2 id="tiers-title" class="section-title">{{ t('home.tiers.title') }}</h2>
+  <p class="tiers-caption">{{ t('home.tiers.caption') }}</p>
+  <ul class="tier-strip">
+    @for (tier of tiers; track tier.level) {
+      <li class="tier-chip" [style.--tier-color]="tier.color">
+        <span class="tier-name">{{ tier.name }}</span>
+        <span class="tier-meters">{{ tier.meters }} m</span>
+      </li>
+    }
+  </ul>
+  <p class="summit-note">{{ t('about.summitLine') }}</p>
+</section>

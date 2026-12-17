@@ -1,0 +1,8 @@
+# Soulspire — robots.txt
+# Everything is public and crawlable.
+
+User-agent: *
+Allow: /
+
+# TODO-OWNER: replace with the real sitemap URL when one exists, e.g.
+# Sitemap: https://your-domain.example/sitemap.xml

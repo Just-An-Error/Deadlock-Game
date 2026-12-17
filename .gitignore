@@ -1,0 +1,22 @@
+# Build outputs
+bin/
+obj/
+dist/
+.angular/
+
+# Dependencies
+node_modules/
+
+# Local data (SQLite)
+server/data/*.db
+server/data/*.db-shm
+server/data/*.db-wal
+
+# IDE / OS
+.vs/
+.idea/
+*.user
+Thumbs.db
+
+# The separate personal portfolio site (own repository)
+Portafoglio/
