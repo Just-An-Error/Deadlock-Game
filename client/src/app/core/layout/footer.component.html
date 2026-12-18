@@ -1,4 +1,9 @@
 <footer class="site-footer">
   <p class="status-line">{{ t('footer.status') }}</p>
-  <a class="privacy-link" routerLink="/privacy">{{ t('footer.privacy') }}</a>
+
+  <div class="footer-links">
+    <a class="footer-link" routerLink="/about">{{ t('nav.about') }}</a>
+    <span class="footer-dot" aria-hidden="true"></span>
+    <a class="privacy-link" routerLink="/privacy">{{ t('footer.privacy') }}</a>
+  </div>
 </footer>

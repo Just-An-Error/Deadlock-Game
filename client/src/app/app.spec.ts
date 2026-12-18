@@ -23,13 +23,14 @@ describe('App', () => {
     expect(compiled.querySelector('.brand')?.textContent).toContain('SOULSPIRE');
   });
 
-  it('should host the 3D scene slot behind content', async () => {
+  it('should render the header, main shell and footer without a 3D canvas host', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
-    const host = compiled.querySelector('#scene-host');
-    expect(host).toBeTruthy();
-    expect(host?.getAttribute('aria-hidden')).toBe('true');
+    expect(compiled.querySelector('#scene-host')).toBeNull();
+    expect(compiled.querySelector('header.site-header')).toBeTruthy();
+    expect(compiled.querySelector('main#main-content.shell-main')).toBeTruthy();
+    expect(compiled.querySelector('footer.site-footer')).toBeTruthy();
   });
 
   it('should show the consent banner until a choice is made', async () => {

@@ -1,46 +1,106 @@
-<section class="hero">
-  <p class="kicker">{{ t('home.day') }} {{ dayNumber() ?? '—' }}</p>
-  <h1 class="display-title">{{ t('home.title') }}</h1>
-  <p class="subtitle">{{ t('home.subtitle') }}</p>
+<section class="hero" aria-labelledby="hero-title">
+  <!-- Original hero artwork: separate atmospheric city + skyscraper image assets -->
+  <div class="hero-art" aria-hidden="true">
+    <img class="hero-city" src="assets/city-night.svg" alt="" draggable="false" />
+    <img class="hero-tower" src="assets/skyscraper.svg" alt="" draggable="false" />
+  </div>
+  <div class="hero-scrim" aria-hidden="true"></div>
 
-  <a class="cta" routerLink="/play">{{ t('home.playCta') }}</a>
+  <div class="hero-inner">
+    <div class="hero-copy">
+      <p class="hero-eyebrow eyebrow">
+        {{ t('home.eyebrow') }} · {{ t('home.day') }} {{ dayNumber() ?? '—' }}
+      </p>
 
-  <p class="date-line">
-    <time [attr.datetime]="today">{{ today }}</time>
-  </p>
-</section>
+      <h1 id="hero-title" class="hero-title">{{ t('home.title') }}</h1>
 
-<section class="how" aria-labelledby="how-title">
-  <h2 id="how-title" class="section-title">{{ t('home.how.title') }}</h2>
-  <div class="steps">
-    <article class="step">
-      <span class="step-num" aria-hidden="true">1</span>
-      <h3>{{ t('home.how.step1.title') }}</h3>
-      <p>{{ t('home.how.step1.body') }}</p>
-    </article>
-    <article class="step">
-      <span class="step-num" aria-hidden="true">2</span>
-      <h3>{{ t('home.how.step2.title') }}</h3>
-      <p>{{ t('home.how.step2.body') }}</p>
-    </article>
-    <article class="step">
-      <span class="step-num" aria-hidden="true">3</span>
-      <h3>{{ t('home.how.step3.title') }}</h3>
-      <p>{{ t('home.how.step3.body') }}</p>
-    </article>
+      <p class="hero-subtitle">{{ t('home.subtitle') }}</p>
+
+      <a class="hero-cta" routerLink="/play">
+        <span class="hero-cta-label">{{ t('home.playCta') }}</span>
+        <svg class="hero-cta-arrow" viewBox="0 0 18 12" aria-hidden="true" focusable="false">
+          <path
+            d="M1 6h15M11.5 1.5 16 6l-4.5 4.5"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </a>
+
+      <p class="hero-date">
+        <time [attr.datetime]="today">{{ today }}</time>
+      </p>
+    </div>
   </div>
 </section>
 
-<section class="tiers" aria-labelledby="tiers-title">
-  <h2 id="tiers-title" class="section-title">{{ t('home.tiers.title') }}</h2>
-  <p class="tiers-caption">{{ t('home.tiers.caption') }}</p>
-  <ul class="tier-strip">
-    @for (tier of tiers; track tier.level) {
-      <li class="tier-chip" [style.--tier-color]="tier.color">
-        <span class="tier-name">{{ tier.name }}</span>
-        <span class="tier-meters">{{ tier.meters }} m</span>
-      </li>
-    }
-  </ul>
-  <p class="summit-note">{{ t('about.summitLine') }}</p>
+<section class="how" aria-labelledby="how-title">
+  <div class="how-inner">
+    <header class="how-head">
+      <span class="how-rule" aria-hidden="true"></span>
+      <h2 id="how-title" class="how-title">{{ t('home.how.title') }}</h2>
+      <span class="how-rule how-rule--right" aria-hidden="true"></span>
+    </header>
+
+    <div class="steps">
+      <!-- 01 — ANSWER -->
+      <article class="step">
+        <div class="step-top">
+          <span class="step-icon" aria-hidden="true">
+            <svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+              <path d="M22 4.5 35 12v15L22 34 9 27V12Z" />
+              <path d="M22 9 31 14.2v10.6L22 30 13 24.8V14.2Z" opacity="0.42" />
+              <path d="M19.7 15.5c.2-1.5 1.2-2.5 2.8-2.5 1.6 0 2.7 1 2.7 2.5 0 1.2-.7 2-1.8 2.6-.8.5-1.1 1-1.1 1.9" />
+              <circle cx="22.3" cy="23.8" r="0.8" fill="currentColor" stroke="none" />
+              <path d="M13 38.5h18M17 41.5h10" opacity="0.55" />
+            </svg>
+          </span>
+          <span class="step-num" aria-hidden="true">01</span>
+        </div>
+        <h3 class="step-title">{{ t('home.how.step1.title') }}</h3>
+        <p class="step-body">{{ t('home.how.step1.body') }}</p>
+      </article>
+
+      <!-- 02 — CLIMB -->
+      <article class="step">
+        <div class="step-top">
+          <span class="step-icon" aria-hidden="true">
+            <svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+              <path d="M22 4v4" />
+              <path d="M20 8h4v5h-4zM17 13h10v5H17zM13 18h18v7H13zM9 25h26v13H9z" />
+              <path d="M22 8v5M22 13v5M22 18v7M22 25v13" opacity="0.38" />
+              <path d="M17.5 29v2.2M22 29v2.2M26.5 29v2.2M17.5 34v2.2M22 34v2.2M26.5 34v2.2" opacity="0.6" />
+              <path d="M37.5 37V16M35 20.5 37.5 17l2.5 3.5" opacity="0.75" />
+              <path d="M6 39.5h32" opacity="0.6" />
+            </svg>
+          </span>
+          <span class="step-num" aria-hidden="true">02</span>
+        </div>
+        <h3 class="step-title">{{ t('home.how.step2.title') }}</h3>
+        <p class="step-body">{{ t('home.how.step2.body') }}</p>
+      </article>
+
+      <!-- 03 — COMPETE -->
+      <article class="step">
+        <div class="step-top">
+          <span class="step-icon" aria-hidden="true">
+            <svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+              <path d="M22 4.5 31.5 9.5 22 21 12.5 9.5Z" />
+              <path d="M22 10 26.5 12.2 22 17.2 17.5 12.2Z" opacity="0.45" />
+              <path d="M8 38V28h7.5v10M18.25 38V21h7.5v17M28.5 38V31H36v7" />
+              <path d="M5 38h34" />
+              <path d="M21.6 25.5h0" opacity="0" />
+              <path d="M22 25.5v5.5" opacity="0.5" />
+            </svg>
+          </span>
+          <span class="step-num" aria-hidden="true">03</span>
+        </div>
+        <h3 class="step-title">{{ t('home.how.step3.title') }}</h3>
+        <p class="step-body">{{ t('home.how.step3.body') }}</p>
+      </article>
+    </div>
+  </div>
 </section>

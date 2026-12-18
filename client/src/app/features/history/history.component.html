@@ -1,6 +1,9 @@
 <section class="history-page">
-  <h1 class="page-title">{{ t('history.title') }}</h1>
-  <p class="page-sub">{{ t('history.subtitle') }}</p>
+  <header class="page-head">
+    <h1 class="page-title">{{ t('history.title') }}</h1>
+    <div class="deco-divider" aria-hidden="true"></div>
+    <p class="page-sub">{{ t('history.subtitle') }}</p>
+  </header>
 
   <div class="stat-row">
     <div class="stat-card">
@@ -30,10 +33,24 @@
   </div>
 
   @if (history.entries().length === 0) {
-    <div class="empty">
+    <div class="empty deco-panel deco-corners">
+      <svg class="empty-sigil" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+        <g fill="none" stroke="#c9962f" stroke-width="1.2" opacity="0.8">
+          <path d="M10 108h100M22 100h76M34 92h52" />
+          <path d="M46 84V66M74 84V66M40 84h40" />
+          <path d="M60 14l22 30-22 40-22-40z" />
+          <path d="M60 26l12 18-12 24-12-24z" opacity="0.6" />
+        </g>
+        <path d="M53 38c4.5-5 9.5-5 14 0-4.5 5-9.5 5-14 0z" fill="#f0a63f" opacity="0.9" />
+        <circle cx="60" cy="38" r="3.2" fill="#07090c" />
+        <circle cx="60" cy="54" r="2.2" fill="#2fb894" />
+        <path d="M60 4v6M34 24l4 4M86 24l-4 4" stroke="#f5d68a" stroke-width="1.4" opacity="0.7" />
+      </svg>
+
       <h2>{{ t('history.empty.title') }}</h2>
+      <div class="deco-divider empty-divider" aria-hidden="true"></div>
       <p>{{ t('history.empty.body') }}</p>
-      <a class="btn primary" routerLink="/play">{{ t('history.empty.cta') }}</a>
+      <a class="btn-gold" routerLink="/play">{{ t('history.empty.cta') }}</a>
     </div>
   } @else {
     <ul class="runs">
@@ -43,16 +60,19 @@
             <time class="run-date" [attr.datetime]="entry.date">{{ entry.date }}</time>
             <span class="run-alt">{{ entry.altitude }} {{ t('history.meters') }}</span>
             @if (entry.summit) {
-              <span class="run-summit" [title]="t('play.results.summitReached')">▲</span>
+              <span
+                class="run-summit"
+                role="img"
+                [attr.aria-label]="t('play.results.summitReached')"
+                [title]="t('play.results.summitReached')"
+              >▲</span>
             }
           </div>
           <div class="run-tiers" [attr.aria-label]="t('play.results.reviewTitle')">
             @for (tier of entry.tiersReached; track $index) {
-              <span
-                class="mini-badge"
-                [style.background]="tierColor(tier)"
-                [title]="t('play.results.reviewTitle')"
-              >{{ tierShort(tier) }}</span>
+              <span class="mini-sigil" [style.--tier-color]="tierColor(tier)" [title]="t('play.results.reviewTitle')">
+                <span class="mini-badge" aria-hidden="true">{{ tierShort(tier) }}</span>
+              </span>
             }
           </div>
         </li>

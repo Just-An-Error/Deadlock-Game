@@ -2,36 +2,270 @@
   display: block;
 }
 
-.privacy-page {
-  padding: var(--sp-6) 0 var(--sp-8);
-  max-width: 640px;
+.privacy-layout {
+  display: grid;
+  grid-template-columns: minmax(196px, 232px) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(16px, 2.6vw, 28px);
+  max-width: 960px;
+  margin: 0 auto;
+
+  @media (max-width: 880px) {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 720px;
+  }
+}
+
+/* ---- Section index ---- */
+.privacy-index {
+  position: sticky;
+  top: var(--sp-6);
+  padding: 20px 12px 14px;
+  border-top: var(--rule-double);
+
+  .index-keystone {
+    position: absolute;
+    top: -5px;
+    left: 50%;
+    width: 22px;
+    height: 8px;
+    transform: translateX(-50%);
+    background: var(--grad-gold-flat);
+    clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+    filter: drop-shadow(0 0 6px rgba(240, 166, 63, 0.55));
+  }
+
+  .index-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  a {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 8px 9px;
+    color: var(--c-bone-dim);
+    text-decoration: none;
+    border-left: 2px solid transparent;
+    border-radius: 0 2px 2px 0;
+    transition: color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out),
+      border-color var(--dur-fast) var(--ease-out);
+
+    &:hover,
+    &:focus-visible {
+      color: var(--c-gold-100);
+      background: rgba(201, 150, 47, 0.1);
+      border-left-color: var(--c-gold-300);
+    }
+  }
+
+  .index-num {
+    flex: none;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    color: var(--c-gold-300);
+    text-shadow: 0 0 10px rgba(240, 166, 63, 0.3);
+  }
+
+  .index-label {
+    font-family: var(--font-display);
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: 0.015em;
+  }
+
+  @media (max-width: 880px) {
+    position: static;
+    padding: 16px 12px 12px;
+    border-top: var(--rule-brass);
+
+    .index-list {
+      flex-direction: row;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    li {
+      flex: 1 1 200px;
+      min-width: 0;
+    }
+
+    a {
+      height: 100%;
+      padding: 8px 10px;
+      background: rgba(7, 9, 12, 0.45);
+      border: 1px solid var(--c-rule-faint);
+      border-left: 2px solid rgba(201, 150, 47, 0.6);
+      border-radius: 2px;
+    }
+
+    .index-label {
+      font-size: 0.88rem;
+    }
+  }
+
+  @media (max-width: 420px) {
+    li {
+      flex-basis: 100%;
+    }
+  }
+}
+
+/* ---- Dark parchment reading panel ---- */
+.parchment {
+  padding: clamp(32px, 4.8vw, 52px) clamp(16px, 4.2vw, 46px) clamp(24px, 4vw, 38px);
+  background: repeating-linear-gradient(0deg, rgba(255, 240, 201, 0.018) 0 1px, rgba(255, 240, 201, 0) 1px 4px),
+    var(--grad-parchment);
+  backdrop-filter: var(--panel-blur-strong);
+  -webkit-backdrop-filter: var(--panel-blur-strong);
+}
+
+.parchment-head {
+  text-align: center;
+  margin-bottom: clamp(14px, 2.6vw, 22px);
 
   .page-title {
+    margin: 0;
     font-family: var(--font-display);
-    color: var(--c-amber-hi);
-    margin: 0 0 var(--sp-2);
+    font-weight: 700;
+    font-size: var(--fs-h1);
+    line-height: 1.1;
+    background: var(--grad-gold-text);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.9)) drop-shadow(0 3px 12px rgba(0, 0, 0, 0.65))
+      drop-shadow(0 0 20px rgba(240, 166, 63, 0.22));
+  }
+
+  .deco-divider {
+    width: min(100%, 320px);
+    margin: clamp(8px, 1.6vw, 12px) auto clamp(10px, 2vw, 14px);
   }
 
   .note {
-    color: var(--c-faint);
-    font-size: 0.85rem;
+    margin: 0 auto;
+    max-width: 54ch;
+    color: var(--c-bone-faint);
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 0.92rem;
+    line-height: 1.55;
   }
+}
+
+@supports not ((-webkit-background-clip: text) or (background-clip: text)) {
+  .parchment-head .page-title {
+    color: var(--c-gold-200);
+  }
+}
+
+.chapter {
+  scroll-margin-top: var(--sp-6);
 
   h2 {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 10px;
     font-family: var(--font-display);
-    color: var(--c-text);
-    font-size: 1.15rem;
-    margin: var(--sp-6) 0 var(--sp-2);
+    font-weight: 700;
+    font-size: clamp(1.16rem, 2.3vw, 1.36rem);
+    line-height: 1.3;
+    letter-spacing: 0.025em;
+    color: var(--c-gold-100);
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.85), 0 0 18px rgba(240, 166, 63, 0.18);
+  }
+
+  .chapter-num {
+    flex: none;
+    padding: 2px 7px;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    color: var(--c-gold-200);
+    background: rgba(201, 150, 47, 0.1);
+    border: 1px solid rgba(201, 150, 47, 0.45);
+    border-radius: 1px;
   }
 
   p {
-    color: var(--c-muted);
-    margin: 0 0 var(--sp-3);
+    margin: 0;
+    color: var(--c-bone);
+    font-size: 1.02rem;
+    line-height: 1.72;
+    letter-spacing: 0.005em;
   }
 
+  // The chapter reached from the index gets a faint gold wash on its heading rule.
+  &:target h2 {
+    color: #fff4d6;
+
+    .chapter-num {
+      background: var(--grad-gold-flat);
+      color: var(--c-ink);
+      border-color: rgba(255, 243, 207, 0.8);
+    }
+  }
+}
+
+.chapter-divider {
+  width: min(100%, 280px);
+  margin: clamp(18px, 3.2vw, 26px) auto;
+  opacity: 0.85;
+}
+
+// Illuminated drop cap opening the first chapter.
+.parchment-head + .chapter p::first-letter {
+  float: left;
+  padding: 5px 10px 0 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 3.15em;
+  line-height: 0.8;
+  color: var(--c-gold-200);
+  text-shadow: 0 0 20px rgba(240, 166, 63, 0.35), 0 2px 0 rgba(0, 0, 0, 0.65);
+}
+
+.parchment-foot {
+  display: flex;
+  justify-content: center;
+  margin-top: clamp(22px, 4vw, 32px);
+  padding-top: clamp(16px, 2.6vw, 22px);
+  border-top: var(--rule-hair);
+
   .back {
-    display: inline-block;
-    margin-top: var(--sp-4);
-    color: var(--c-teal);
+    text-decoration: none;
+
+    .back-arrow {
+      display: inline-block;
+      font-size: 0.95rem;
+      line-height: 1;
+      transition: transform var(--dur-fast) var(--ease-out);
+    }
+
+    &:hover .back-arrow {
+      transform: translateX(-3px);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .privacy-index a,
+  .parchment-foot .back .back-arrow {
+    transition: none;
+  }
+
+  .parchment-foot .back:hover .back-arrow {
+    transform: none;
   }
 }

@@ -1,18 +1,72 @@
-<section class="privacy-page">
-  <h1 class="page-title">{{ t('privacy.title') }}</h1>
-  <p class="note">{{ t('privacy.updated') }}</p>
+<section class="privacy-layout">
+  <nav class="privacy-index deco-panel" [attr.aria-label]="t('privacy.title')">
+    <span class="index-keystone" aria-hidden="true"></span>
+    <ol class="index-list">
+      <li>
+        <a href="#privacy-s1">
+          <span class="index-num" aria-hidden="true">01</span>
+          <span class="index-label">{{ t('privacy.s1.title') }}</span>
+        </a>
+      </li>
+      <li>
+        <a href="#privacy-s2">
+          <span class="index-num" aria-hidden="true">02</span>
+          <span class="index-label">{{ t('privacy.s2.title') }}</span>
+        </a>
+      </li>
+      <li>
+        <a href="#privacy-s3">
+          <span class="index-num" aria-hidden="true">03</span>
+          <span class="index-label">{{ t('privacy.s3.title') }}</span>
+        </a>
+      </li>
+      <li>
+        <a href="#privacy-s4">
+          <span class="index-num" aria-hidden="true">04</span>
+          <span class="index-label">{{ t('privacy.s4.title') }}</span>
+        </a>
+      </li>
+    </ol>
+  </nav>
 
-  <h2>{{ t('privacy.s1.title') }}</h2>
-  <p>{{ t('privacy.s1.body') }}</p>
+  <article class="parchment deco-panel deco-corners">
+    <header class="parchment-head">
+      <h1 class="page-title">{{ t('privacy.title') }}</h1>
+      <div class="deco-divider" aria-hidden="true"></div>
+      <p class="note">{{ t('privacy.updated') }}</p>
+    </header>
 
-  <h2>{{ t('privacy.s2.title') }}</h2>
-  <p>{{ t('privacy.s2.body') }}</p>
+    <section class="chapter" id="privacy-s1">
+      <h2><span class="chapter-num" aria-hidden="true">01</span><span>{{ t('privacy.s1.title') }}</span></h2>
+      <p>{{ t('privacy.s1.body') }}</p>
+    </section>
 
-  <h2>{{ t('privacy.s3.title') }}</h2>
-  <p>{{ t('privacy.s3.body') }}</p>
+    <div class="deco-divider chapter-divider" aria-hidden="true"></div>
 
-  <h2>{{ t('privacy.s4.title') }}</h2>
-  <p>{{ t('privacy.s4.body') }}</p>
+    <section class="chapter" id="privacy-s2">
+      <h2><span class="chapter-num" aria-hidden="true">02</span><span>{{ t('privacy.s2.title') }}</span></h2>
+      <p>{{ t('privacy.s2.body') }}</p>
+    </section>
 
-  <a class="back" routerLink="/">{{ t('privacy.back') }}</a>
+    <div class="deco-divider chapter-divider" aria-hidden="true"></div>
+
+    <section class="chapter" id="privacy-s3">
+      <h2><span class="chapter-num" aria-hidden="true">03</span><span>{{ t('privacy.s3.title') }}</span></h2>
+      <p>{{ t('privacy.s3.body') }}</p>
+    </section>
+
+    <div class="deco-divider chapter-divider" aria-hidden="true"></div>
+
+    <section class="chapter" id="privacy-s4">
+      <h2><span class="chapter-num" aria-hidden="true">04</span><span>{{ t('privacy.s4.title') }}</span></h2>
+      <p>{{ t('privacy.s4.body') }}</p>
+    </section>
+
+    <footer class="parchment-foot">
+      <a class="btn-ghost back" routerLink="/">
+        <span class="back-arrow" aria-hidden="true">←</span>
+        <span>{{ t('privacy.back') }}</span>
+      </a>
+    </footer>
+  </article>
 </section>

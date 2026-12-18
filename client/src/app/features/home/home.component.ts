@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
 import { LanguageService } from '../../core/services/language.service';
-import { DailyDto, TIER_COLORS, TIER_METERS, TIER_NAMES, SUMMIT_METERS } from '../../core/models/api.models';
+import { DailyDto } from '../../core/models/api.models';
 import { todayUtc } from '../../core/util/uptime';
 
 const EPOCH_DATE = '2026-01-01';
@@ -26,14 +26,6 @@ export class HomeComponent {
   private readonly api = inject(ApiService);
   readonly i18n = inject(LanguageService);
 
-  readonly tiers = TIER_NAMES.map((name, i) => ({
-    name,
-    meters: TIER_METERS[i],
-    color: TIER_COLORS[i],
-    level: i + 1,
-  }));
-
-  readonly summit = SUMMIT_METERS;
   readonly today = todayUtc();
 
   readonly dayNumber = signal<number | null>(null);

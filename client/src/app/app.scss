@@ -1,48 +1,68 @@
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
   min-height: 100dvh;
   position: relative;
   z-index: 1;
+  background: var(--c-page, #10141b);
 }
 
-// Fixed scene layer BEHIND all content. The 3D agent mounts its canvas into
-// #scene-host (orchestrator wires it); content sits above on z-index 1.
-#scene-host {
+// Subtle film grain over the whole page (below the consent banner).
+:host::after {
+  content: '';
   position: fixed;
   inset: 0;
-  z-index: 0;
+  z-index: 40;
   pointer-events: none;
-  // Keep it truly empty-looking until the scene mounts.
-  background: transparent;
+  background-image: var(--grain-url);
+  background-size: 180px 180px;
+  background-repeat: repeat;
+  opacity: var(--grain-opacity, 0.028);
 }
 
 .shell-main {
   position: relative;
   z-index: 1;
-  min-height: calc(100dvh - 120px);
-  padding: var(--sp-4);
-  max-width: 880px;
-  margin: 0 auto;
+  flex: 1 0 auto;
   width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: var(--sp-6) var(--sp-4) var(--sp-8);
+  min-height: calc(100dvh - 260px);
 
-  @media (max-width: 480px) {
-    padding: var(--sp-3);
-    min-height: calc(100dvh - 104px);
+  @media (max-width: 640px) {
+    padding: var(--sp-4) var(--sp-3) var(--sp-6);
   }
+}
+
+// Full-bleed game pages (homepage and climb) manage their own gutters.
+.shell-main:has(> app-home),
+.shell-main:has(> app-play) {
+  max-width: none;
+  padding: 0;
+  min-height: 0;
 }
 
 .skip-link {
   position: absolute;
   left: -9999px;
   top: 0;
-  z-index: 10;
-  background: var(--c-panel);
-  color: var(--c-amber-hi);
-  padding: var(--sp-2) var(--sp-3);
-  border-radius: var(--radius-s);
+  z-index: 60;
+  padding: 0.7rem 1.1rem;
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--c-ink);
+  background: var(--c-gold);
+  border-radius: 4px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
 
   &:focus {
-    left: var(--sp-2);
-    top: var(--sp-2);
+    left: var(--sp-3);
+    top: var(--sp-3);
+    color: var(--c-ink);
   }
 }

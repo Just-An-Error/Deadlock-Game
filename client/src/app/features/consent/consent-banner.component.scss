@@ -1,31 +1,77 @@
-@use '../../../app/core/theme/tokens' as *;
-
 .consent {
   position: fixed;
   inset: auto var(--sp-3) var(--sp-3) var(--sp-3);
   display: flex;
   justify-content: center;
-  z-index: 50;
+  z-index: var(--z-consent, 50);
   pointer-events: none;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 .consent-card {
+  position: relative;
   pointer-events: auto;
-  max-width: 560px;
   width: 100%;
-  background: var(--c-panel);
-  border: 1px solid var(--c-line);
-  border-radius: var(--radius-l);
-  padding: var(--sp-4) var(--sp-6);
-  backdrop-filter: blur(10px);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+  max-width: 580px;
+  padding: 20px clamp(18px, 3vw, 26px) 16px;
+  background: radial-gradient(90% 70% at 50% 0%, rgba(201, 150, 47, 0.1) 0%, rgba(201, 150, 47, 0) 60%),
+    linear-gradient(180deg, rgba(16, 20, 26, 0.94) 0%, rgba(8, 10, 14, 0.96) 100%);
+  border: var(--rule-brass);
+  border-radius: var(--radius-deco);
+  backdrop-filter: var(--panel-blur-strong);
+  -webkit-backdrop-filter: var(--panel-blur-strong);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 36px rgba(240, 166, 63, 0.14),
+    inset 0 1px 0 rgba(245, 214, 138, 0.14);
   animation: consent-rise var(--dur-slow) var(--ease-out);
+
+  // Stepped brass corner brackets + inset hairline frame.
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: var(--ornament-corner-tl), var(--ornament-corner-tr), var(--ornament-corner-br), var(--ornament-corner-bl);
+    background-position: top left, top right, bottom right, bottom left;
+    background-repeat: no-repeat;
+    background-size: 22px 22px;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 4px;
+    border: 1px solid var(--c-rule-faint);
+    border-radius: 1px;
+    pointer-events: none;
+  }
+}
+
+.consent-keystone {
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  width: 28px;
+  height: 11px;
+  transform: translateX(-50%);
+  background: var(--grad-gold-flat);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  filter: drop-shadow(0 0 7px rgba(240, 166, 63, 0.6));
+  pointer-events: none;
+  z-index: 1;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 3px 8px;
+    background: #07090c;
+    clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  }
 }
 
 @keyframes consent-rise {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(14px);
   }
   to {
     opacity: 1;
@@ -34,83 +80,236 @@
 }
 
 .consent-title {
-  margin: 0 0 var(--sp-2);
-  font-size: 1.05rem;
-  color: var(--c-amber-hi);
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.08rem;
+  line-height: 1.25;
+  letter-spacing: 0.03em;
+  color: var(--c-gold-100);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.85), 0 0 16px rgba(240, 166, 63, 0.22);
 }
 
 .consent-body {
-  margin: 0 0 var(--sp-2);
-  color: var(--c-muted);
-  font-size: 0.9rem;
-}
-
-.consent-details-toggle {
-  background: none;
-  border: none;
-  padding: 0;
-  color: var(--c-teal);
-  font-size: 0.85rem;
-  cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  margin: 0 0 10px;
+  color: var(--c-bone-soft);
+  font-size: 0.88rem;
+  line-height: 1.52;
 }
 
 .consent-details {
-  margin: var(--sp-2) 0 0;
-  padding-left: 1.2rem;
-  color: var(--c-faint);
-  font-size: 0.85rem;
+  margin: 0 0 10px;
+  padding: 9px 12px 9px 26px;
+  color: var(--c-bone-dim);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  background: rgba(7, 9, 12, 0.55);
+  border-left: 2px solid var(--c-occult-teal);
+  list-style: square;
 
   li + li {
     margin-top: 2px;
+  }
+
+  li::marker {
+    color: var(--c-occult-teal);
+  }
+}
+
+.consent-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+
+.consent-details-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 4px 0;
+  background: none;
+  border: 0;
+  color: var(--c-teal);
+  font-family: var(--font-label);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: rgba(63, 208, 164, 0.45);
+  text-underline-offset: 3px;
+
+  .toggle-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 15px;
+    height: 15px;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    line-height: 1;
+    color: var(--c-gold-200);
+    border: 1px solid rgba(201, 150, 47, 0.55);
+    text-decoration: none;
+  }
+
+  &:hover {
+    color: var(--c-teal-glow);
+    text-decoration-color: currentColor;
+  }
+}
+
+.consent-link {
+  padding: 4px 0;
+  font-size: 0.74rem;
+  color: var(--c-bone-faint);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+
+  &:hover {
+    color: var(--c-gold-200);
   }
 }
 
 .consent-actions {
   display: flex;
-  gap: var(--sp-3);
-  margin-top: var(--sp-4);
-}
+  gap: 10px;
+  margin-top: 12px;
 
-.btn {
-  flex: 1;
-  padding: var(--sp-2) var(--sp-4);
-  border-radius: var(--radius-m);
-  border: 1px solid var(--c-line);
-  font-weight: 600;
-  cursor: pointer;
-  transition: filter var(--dur-fast) var(--ease-out);
-
-  &:hover {
-    filter: brightness(1.15);
+  .btn {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: 0.75rem;
   }
 }
 
-.accept {
-  background: var(--c-amber);
-  color: #241503;
-  border-color: transparent;
-}
-
-.decline {
-  background: transparent;
-  color: var(--c-text);
-}
-
-.consent-link {
-  display: inline-block;
-  margin-top: var(--sp-3);
-  font-size: 0.8rem;
-  color: var(--c-faint);
-}
-
+// Compact notice on phones: stays clear of the hero CTA on short (568 px) viewports.
 @media (max-width: 480px) {
   .consent {
     inset: auto var(--sp-2) var(--sp-2) var(--sp-2);
   }
 
+  .consent-card {
+    padding: 13px 13px 10px;
+
+    &::before {
+      background-size: 16px 16px;
+    }
+  }
+
+  .consent-title {
+    margin-bottom: 3px;
+    font-size: 0.95rem;
+  }
+
+  .consent-body {
+    margin-bottom: 5px;
+    font-size: 0.78rem;
+    line-height: 1.4;
+  }
+
+  .consent-meta {
+    justify-content: space-between;
+    gap: 2px 8px;
+  }
+
+  .consent-details-toggle {
+    gap: 4px;
+    padding: 3px 0;
+    font-size: 0.66rem;
+    letter-spacing: 0.02em;
+
+    .toggle-mark {
+      width: 13px;
+      height: 13px;
+      font-size: 0.64rem;
+    }
+  }
+
+  .consent-link {
+    padding: 3px 0;
+    font-size: 0.63rem;
+    white-space: nowrap;
+  }
+
   .consent-actions {
-    flex-direction: column;
+    gap: 8px;
+    margin-top: 8px;
+
+    .btn {
+      min-height: 40px;
+      padding: 0.42rem 0.3rem;
+      font-size: 0.66rem;
+      letter-spacing: 0.08em;
+    }
+  }
+
+  .consent-details {
+    margin-bottom: 6px;
+    padding: 7px 9px 7px 22px;
+    font-size: 0.74rem;
+  }
+}
+
+// Landscape phones (very short viewports): pin the notice to the top edge so the
+// hero CTA stays visible and tappable below it.
+@media (max-height: 500px) and (orientation: landscape) {
+  .consent {
+    inset: var(--sp-2) var(--sp-2) auto var(--sp-2);
+  }
+
+  .consent-card {
+    max-width: 640px;
+    padding: 10px 18px 9px;
+
+    &::before {
+      background-size: 16px 16px;
+    }
+  }
+
+  .consent-title {
+    margin-bottom: 2px;
+    font-size: 0.95rem;
+  }
+
+  .consent-body {
+    margin-bottom: 4px;
+    font-size: 0.78rem;
+    line-height: 1.38;
+  }
+
+  .consent-details-toggle {
+    font-size: 0.68rem;
+  }
+
+  .consent-link {
+    font-size: 0.66rem;
+  }
+
+  .consent-actions {
+    margin-top: 6px;
+
+    .btn {
+      min-height: 36px;
+      padding: 0.32rem 0.5rem;
+      font-size: 0.66rem;
+    }
+  }
+
+  .consent-details {
+    margin: 4px 0 0;
+    padding: 6px 10px 6px 24px;
+    font-size: 0.74rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .consent-card {
+    animation: none;
   }
 }

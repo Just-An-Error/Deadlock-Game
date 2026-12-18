@@ -7,17 +7,10 @@
     aria-describedby="consent-body"
   >
     <div class="consent-card">
+      <span class="consent-keystone" aria-hidden="true"></span>
+
       <h2 id="consent-title" class="consent-title">{{ t('consent.title') }}</h2>
       <p id="consent-body" class="consent-body">{{ t('consent.body') }}</p>
-
-      <button
-        type="button"
-        class="consent-details-toggle"
-        (click)="toggleDetails()"
-        [attr.aria-expanded]="open()"
-      >
-        {{ open() ? t('consent.hideDetails') : t('consent.showDetails') }}
-      </button>
 
       @if (open()) {
         <ul class="consent-details">
@@ -27,16 +20,28 @@
         </ul>
       }
 
+      <div class="consent-meta">
+        <button
+          type="button"
+          class="consent-details-toggle"
+          (click)="toggleDetails()"
+          [attr.aria-expanded]="open()"
+        >
+          <span class="toggle-mark" aria-hidden="true">{{ open() ? '−' : '+' }}</span>
+          <span>{{ open() ? t('consent.hideDetails') : t('consent.showDetails') }}</span>
+        </button>
+
+        <a class="consent-link" routerLink="/privacy">{{ t('consent.policy') }}</a>
+      </div>
+
       <div class="consent-actions">
-        <button type="button" class="btn accept" (click)="choose('granted')">
+        <button type="button" class="btn btn-gold accept" (click)="choose('granted')">
           {{ t('consent.accept') }}
         </button>
-        <button type="button" class="btn decline" (click)="choose('denied')">
+        <button type="button" class="btn btn-ghost decline" (click)="choose('denied')">
           {{ t('consent.decline') }}
         </button>
       </div>
-
-      <a class="consent-link" routerLink="/privacy">{{ t('consent.policy') }}</a>
     </div>
   </aside>
 }

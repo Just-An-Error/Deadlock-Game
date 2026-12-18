@@ -8,9 +8,10 @@ dist/
 node_modules/
 
 # Local data (SQLite)
+server/Data/*.db
+server/Data/*.db-shm
+server/Data/*.db-wal
 server/data/*.db
-server/data/*.db-shm
-server/data/*.db-wal
 
 # IDE / OS
 .vs/

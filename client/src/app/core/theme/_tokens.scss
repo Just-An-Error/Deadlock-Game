@@ -1,29 +1,33 @@
-// Soulspire design tokens — Deadlock-inspired palette (original, no Valve assets).
-// Amber soul-light + occult teal on deep stone. No external fonts (privacy: zero third-party requests).
+// Soulspire design tokens — dark supernatural art-deco New York (original; no Valve assets).
+// Palette: #10141B page · #1B222B surface · #D5A94F antique gold · #A87935 muted amber
+//          #F1EBDD warm ivory · #A4A7AC desaturated grey.
+// System-only fonts (privacy: zero third-party requests).
 
 :root {
-  // Base
-  --c-bg-900: #0a0c0f;
-  --c-bg-800: #101418;
-  --c-bg-700: #171c22;
-  --c-panel: #14181de6; // translucent panel
-  --c-line: #2a323a;
+  // ============================================================
+  // v1 base — names stay valid; values aligned to the current palette
+  // ============================================================
+  --c-bg-900: #0b0e14;
+  --c-bg-800: #10141b;
+  --c-bg-700: #161c25;
+  --c-panel: #1b222be6;
+  --c-line: #28313d;
 
   // Accent
-  --c-amber: #f0a63f;
-  --c-amber-hi: #ffd27a;
-  --c-teal: #3fd0a4;
-  --c-teal-dim: #2a7a63;
-  --c-danger: #e05555;
+  --c-amber: #d5a94f;
+  --c-amber-hi: #eac97c;
+  --c-teal: #2fb894;
+  --c-teal-dim: #1f6e5e;
+  --c-danger: #d76a5a;
 
   // Text
-  --c-text: #ece7da;
-  --c-muted: #9aa3a8;
-  --c-faint: #5d666d;
+  --c-text: #f1ebdd;
+  --c-muted: #a4a7ac;
+  --c-faint: #6c7480;
 
   // Typography (system-only stacks — see PRIVACY.md)
-  --font-display: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif;
-  --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-display: 'Palatino Linotype', 'Book Antiqua', 'Iowan Old Style', Palatino, Georgia, 'Times New Roman', serif;
+  --font-body: 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif;
   --font-mono: ui-monospace, 'Cascadia Code', 'SF Mono', Consolas, Menlo, monospace;
 
   // Spacing / radius / motion
@@ -33,26 +37,188 @@
   --sp-4: 16px;
   --sp-6: 24px;
   --sp-8: 32px;
-  --radius-s: 6px;
-  --radius-m: 10px;
-  --radius-l: 16px;
+  --radius-s: 4px;
+  --radius-m: 8px;
+  --radius-l: 12px;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --dur-fast: 120ms;
+  --dur-fast: 140ms;
   --dur-med: 260ms;
   --dur-slow: 600ms;
 
   // Tier ramp (mirrors TIER_COLORS in api.models.ts)
-  --t1: #6f7d85;
-  --t2: #7f9e6f;
-  --t3: #4fae9d;
-  --t4: #3fd0a4;
-  --t5: #6cc3e8;
-  --t6: #f0a63f;
-  --t7: #ffd27a;
+  --t1: #7e8c94;
+  --t2: #8fa882;
+  --t3: #58b49f;
+  --t4: #45c7a4;
+  --t5: #79b8d6;
+  --t6: #d9a948;
+  --t7: #f0cf86;
 
   // Elevation of soul-glow shadows
-  --glow-amber: 0 0 24px rgba(240, 166, 63, 0.25);
-  --glow-teal: 0 0 24px rgba(63, 208, 164, 0.22);
+  --glow-amber: 0 0 20px rgba(213, 169, 79, 0.22);
+  --glow-teal: 0 0 20px rgba(47, 184, 148, 0.2);
+
+  // ============================================================
+  // Semantic aliases — current visual system
+  // ============================================================
+  --c-page: #10141b;
+  --c-surface: #1b222b;
+  --c-surface-raised: #202935;
+  --c-gold: #d5a94f;
+  --c-gold-soft: #eac97c;
+  --c-gold-deep: #a87935;
+  --c-ivory: #f1ebdd;
+  --c-grey: #a4a7ac;
+  --c-line-soft: rgba(241, 235, 221, 0.09);
+  --c-line-gold: rgba(213, 169, 79, 0.38);
+  --font-serif: var(--font-display);
+  --font-sans: var(--font-body);
+
+  // ============================================================
+  // Stone, soot, brass, gold, ember, occult teal, bone
+  // ============================================================
+  --c-void: #0a0e14; // near-black stone
+  --c-bg-950: #0a0e14;
+  --c-bg-850: #0d1117;
+  --c-stone-900: #0e1218;
+  --c-stone-800: #131922;
+  --c-soot: #161c25;
+  --c-soot-2: #1f2833;
+
+  --c-brass: #c9a25a;
+  --c-brass-dim: #8e7139;
+  --c-brass-deep: #4f3d1f;
+  --c-brass-hi: #e8cc8b;
+
+  --c-gold-100: #f5e7c4; // foil highlight
+  --c-gold-200: #e7cb8b; // foil top stop
+  --c-gold-300: #d5a94f;
+  --c-gold-400: #c29540; // foil bottom stop
+  --c-gold-500: #a87935;
+  --c-gold-600: #86602a;
+
+  --c-ember: #d5a94f; // warm lamplight
+  --c-ember-hi: #eac97c;
+  --c-occult-teal: #2fb894; // occult energy (sparingly)
+  --c-teal-glow: #5bcdb0;
+  --c-teal-deep: #16594a;
+
+  --c-bone: #f1ebdd; // ivory text
+  --c-bone-soft: #ddd6c8; // long-form prose
+  --c-bone-dim: #b5b4b0; // secondary copy
+  --c-bone-faint: #969aa1; // meta copy, still AA on dark panels
+  --c-ink: #17130a; // text on gold
+  --c-ink-soft: #241c0d;
+
+  --c-parchment-900: #17140f;
+  --c-parchment-800: #1f1a13;
+  --c-parchment-line: rgba(213, 169, 79, 0.3);
+
+  // ---- Type scale + tracking (system-only stacks) ----
+  --font-label: var(--font-body);
+  --font-engraved: var(--font-display);
+  --c-ornament: #d5a94f;
+
+  --fs-2xs: 0.68rem;
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.85rem;
+  --fs-base: 1rem;
+  --fs-md: 1.0625rem;
+  --fs-lg: 1.2rem;
+  --fs-xl: 1.45rem;
+  --fs-h2: clamp(1.3rem, 2.4vw, 1.6rem);
+  --fs-h1: clamp(2rem, 5vw, 3rem);
+  --fs-display: clamp(2.2rem, 11.4vw, 7.25rem);
+
+  --lh-tight: 1.05;
+  --lh-snug: 1.3;
+  --lh-body: 1.62;
+
+  --track-tight: -0.01em;
+  --track-normal: 0.02em;
+  --track-label: 0.16em; // small-caps labels / buttons
+  --track-caps: 0.24em; // eyebrows / kickers
+  --track-display: 0.06em; // engraved wordmark
+
+  // ---- Gradients: restrained antique-gold tones ----
+  --grad-gold: linear-gradient(180deg, #e3bd6c 0%, #d5a94f 52%, #b98d3d 100%);
+  --grad-gold-flat: linear-gradient(180deg, #e8cc8b 0%, #d5a94f 100%);
+  --grad-gold-text: linear-gradient(180deg, #f5e7c4 0%, #e7cb8b 45%, #d5a94f 100%);
+  --grad-gold-rule: linear-gradient(
+    90deg,
+    rgba(213, 169, 79, 0) 0%,
+    rgba(213, 169, 79, 0.8) 22%,
+    #e7cb8b 50%,
+    rgba(213, 169, 79, 0.8) 78%,
+    rgba(213, 169, 79, 0) 100%
+  );
+  --grad-teal-rule: linear-gradient(90deg, rgba(47, 184, 148, 0) 0%, rgba(47, 184, 148, 0.75) 50%, rgba(47, 184, 148, 0) 100%);
+  --grad-brass-plaque: linear-gradient(
+    160deg,
+    rgba(213, 169, 79, 0.24) 0%,
+    rgba(168, 121, 53, 0.18) 36%,
+    rgba(27, 34, 43, 0.72) 70%,
+    rgba(13, 17, 23, 0.9) 100%
+  );
+  --grad-hero-halo: radial-gradient(62% 58% at 50% 42%, rgba(16, 20, 27, 0.78) 0%, rgba(16, 20, 27, 0.5) 46%, rgba(16, 20, 27, 0) 78%);
+  --grad-panel: linear-gradient(168deg, rgba(27, 34, 43, 0.9) 0%, rgba(18, 24, 32, 0.93) 52%, rgba(13, 17, 23, 0.95) 100%);
+  --grad-panel-strong: linear-gradient(180deg, rgba(23, 30, 39, 0.96) 0%, rgba(13, 17, 23, 0.97) 100%);
+  --grad-parchment: radial-gradient(110% 70% at 50% 0%, rgba(213, 169, 79, 0.1) 0%, rgba(213, 169, 79, 0) 58%),
+    radial-gradient(90% 60% at 100% 100%, rgba(47, 184, 148, 0.05) 0%, rgba(47, 184, 148, 0) 60%),
+    linear-gradient(180deg, rgba(29, 25, 19, 0.95) 0%, rgba(19, 17, 13, 0.96) 55%, rgba(13, 12, 10, 0.97) 100%);
+
+  // ---- Panels, scrims, atmosphere ----
+  --panel-bg: var(--grad-panel);
+  --panel-bg-strong: var(--grad-panel-strong);
+  --panel-blur: blur(10px) saturate(112%);
+  --panel-blur-strong: blur(16px) saturate(114%);
+  --scrim: rgba(13, 17, 23, 0.78); // behind long text blocks
+  --scrim-soft: rgba(13, 17, 23, 0.52);
+  --scrim-strong: rgba(9, 12, 17, 0.92);
+  --grain-opacity: 0.028; // subtle film grain over the page
+  --vignette-strength: 0.8;
+  --vignette: radial-gradient(ellipse 120% 96% at 50% 42%, rgba(10, 14, 20, 0) 38%, rgba(10, 14, 20, 0.32) 72%, rgba(8, 11, 16, 0.72) 100%);
+  --grain-url: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.9'/%3E%3C/svg%3E");
+
+  // ---- Border rules & frame lines ----
+  --c-rule: rgba(213, 169, 79, 0.42);
+  --c-rule-strong: rgba(234, 201, 124, 0.7);
+  --c-rule-faint: rgba(241, 235, 221, 0.1);
+  --c-rule-teal: rgba(47, 184, 148, 0.42);
+  --rule-hair: 1px solid var(--c-rule-faint);
+  --rule-brass: 1px solid var(--c-rule);
+  --rule-gold: 1px solid var(--c-rule-strong);
+  --rule-double: 3px double rgba(213, 169, 79, 0.5);
+  --rule-double-teal: 3px double rgba(47, 184, 148, 0.42);
+  --radius-deco: 4px;
+
+  // ---- Shadows, glows, focus ----
+  --shadow-panel: 0 20px 50px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(241, 235, 221, 0.05);
+  --shadow-plaque: 0 12px 30px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(241, 235, 221, 0.1), inset 0 -2px 0 rgba(0, 0, 0, 0.35);
+  --shadow-text: 0 1px 2px rgba(0, 0, 0, 0.75), 0 2px 12px rgba(0, 0, 0, 0.55);
+  --shadow-display: 0 1px 0 rgba(0, 0, 0, 0.7), 0 6px 24px rgba(0, 0, 0, 0.5);
+  --glow-gold: 0 0 18px rgba(213, 169, 79, 0.3), 0 0 48px rgba(213, 169, 79, 0.12);
+  --glow-ember: 0 0 14px rgba(213, 169, 79, 0.34), 0 0 36px rgba(213, 169, 79, 0.14);
+  --glow-teal-strong: 0 0 12px rgba(47, 184, 148, 0.34), 0 0 34px rgba(47, 184, 148, 0.14);
+  --focus-ring: 0 0 0 2px rgba(16, 20, 27, 0.92), 0 0 0 4px rgba(213, 169, 79, 0.92);
+  --selection-bg: rgba(213, 169, 79, 0.32);
+  --selection-fg: #fff9ec;
+
+  // ---- Ornaments (original inline SVG data URIs; mirrors client/public/ornament-divider.svg) ----
+  --ornament-divider: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 480 28' fill='none'%3E%3Cpath d='M16 14h180M284 14h180' stroke='%23d5a94f' stroke-width='1.2'/%3E%3Cpath d='M44 9.5h142M44 18.5h142M294 9.5h142M294 18.5h142' stroke='%23e7cb8b' stroke-opacity='.5' stroke-width='.8'/%3E%3Cpath d='M8 9l5 5-5 5-5-5zM472 9l5 5-5 5-5-5z' fill='%23d5a94f'/%3E%3Cpath d='M204 14l3.5-3.5 3.5 3.5-3.5 3.5zM269 14l3.5-3.5 3.5 3.5-3.5 3.5z' fill='%23e7cb8b'/%3E%3Crect x='214' y='12' width='6' height='4' fill='%23d5a94f'/%3E%3Crect x='260' y='12' width='6' height='4' fill='%23d5a94f'/%3E%3Crect x='222' y='10' width='4' height='8' fill='%23e7cb8b'/%3E%3Crect x='254' y='10' width='4' height='8' fill='%23e7cb8b'/%3E%3Cpath d='M240 1l11 13-11 13-11-13z' fill='%23d5a94f' stroke='%23e7cb8b' stroke-width='1'/%3E%3Cpath d='M240 6l6.5 8-6.5 8-6.5-8z' fill='%23e7cb8b'/%3E%3Cpath d='M240 9.5l3.5 4.5-3.5 4.5-3.5-4.5z' fill='%2310141b'/%3E%3Ccircle cx='240' cy='14' r='1.6' fill='%232fb894'/%3E%3C/svg%3E");
+
+  // Stepped ziggurat corner bracket (one per corner of a deco panel)
+  --ornament-corner-tl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'%3E%3Cg transform='rotate(0 16 16)'%3E%3Cpath d='M1 32V17h4v-4h4V9h4V5h4V1h14' stroke='%23c9a25a' stroke-width='1.1'/%3E%3Cpath d='M5.5 32V20.5h4v-4h4v-4h4V8.5h4V4.5H32' stroke='%23e7cb8b' stroke-opacity='.4' stroke-width='1'/%3E%3Crect x='1' y='1' width='5' height='5' fill='%23c9a25a'/%3E%3Crect x='2.5' y='2.5' width='2' height='2' fill='%23e7cb8b'/%3E%3C/g%3E%3C/svg%3E");
+  --ornament-corner-tr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'%3E%3Cg transform='rotate(90 16 16)'%3E%3Cpath d='M1 32V17h4v-4h4V9h4V5h4V1h14' stroke='%23c9a25a' stroke-width='1.1'/%3E%3Cpath d='M5.5 32V20.5h4v-4h4v-4h4V8.5h4V4.5H32' stroke='%23e7cb8b' stroke-opacity='.4' stroke-width='1'/%3E%3Crect x='1' y='1' width='5' height='5' fill='%23c9a25a'/%3E%3Crect x='2.5' y='2.5' width='2' height='2' fill='%23e7cb8b'/%3E%3C/g%3E%3C/svg%3E");
+  --ornament-corner-br: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'%3E%3Cg transform='rotate(180 16 16)'%3E%3Cpath d='M1 32V17h4v-4h4V9h4V5h4V1h14' stroke='%23c9a25a' stroke-width='1.1'/%3E%3Cpath d='M5.5 32V20.5h4v-4h4v-4h4V8.5h4V4.5H32' stroke='%23e7cb8b' stroke-opacity='.4' stroke-width='1'/%3E%3Crect x='1' y='1' width='5' height='5' fill='%23c9a25a'/%3E%3Crect x='2.5' y='2.5' width='2' height='2' fill='%23e7cb8b'/%3E%3C/g%3E%3C/svg%3E");
+  --ornament-corner-bl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'%3E%3Cg transform='rotate(270 16 16)'%3E%3Cpath d='M1 32V17h4v-4h4V9h4V5h4V1h14' stroke='%23c9a25a' stroke-width='1.1'/%3E%3Cpath d='M5.5 32V20.5h4v-4h4v-4h4V8.5h4V4.5H32' stroke='%23e7cb8b' stroke-opacity='.4' stroke-width='1'/%3E%3Crect x='1' y='1' width='5' height='5' fill='%23c9a25a'/%3E%3Crect x='2.5' y='2.5' width='2' height='2' fill='%23e7cb8b'/%3E%3C/g%3E%3C/svg%3E");
+
+  // ---- Layers ----
+  --z-scene: 0;
+  --z-atmos: 0;
+  --z-content: 1;
+  --z-header: 5;
+  --z-consent: 50;
 }
 
 @media (prefers-reduced-motion: reduce) {

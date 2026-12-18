@@ -3,7 +3,9 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  Injector,
   OnDestroy,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -14,6 +16,8 @@ import { RouterLink } from '@angular/router';
 import { ApiService, describeApiError } from '../../core/services/api.service';
 import {
   ProgressService,
+  QUESTION_COUNT,
+  QUESTION_SECONDS,
   QuestionResult,
 } from '../../core/services/progress.service';
 import { HistoryService } from '../../core/services/history.service';
@@ -22,30 +26,51 @@ import { StorageService } from '../../core/services/storage.service';
 import {
   AnswersResponse,
   DailyDto,
+  GuessResponse,
   SUMMIT_METERS,
   TIER_COLORS,
+  TIER_METERS,
   TIER_NAMES,
 } from '../../core/models/api.models';
 import { todayUtc } from '../../core/util/uptime';
 
 type Phase = 'loading' | 'question' | 'results';
+type ToastKind = 'wrong' | 'error';
+type DotState = 'hit' | 'miss' | 'current' | 'empty';
 
-interface Feedback {
-  index: number;
-  kind: 'correct' | 'wrong' | 'suggestion' | 'timeout' | 'skipped' | 'error';
-  entityName?: string;
-  tier?: number;
-  meters?: number;
-  suggestionName?: string;
+interface Toast {
+  kind: ToastKind;
   message?: string;
+}
+
+interface TimeoutFlash {
+  index: number;
+}
+
+interface DotView {
+  index: number;
+  state: DotState;
+  color: string | null;
 }
 
 /** Share-grid emoji per tier (original choice, no game assets). */
 const TIER_EMOJI = ['⚪', '🟤', '🟢', '🔵', '🟣', '🟠', '🟡'] as const;
 const MISS_EMOJI = '⬛';
 
-const RING_RADIUS = 26;
+const RING_RADIUS = 36;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+
+/** Inline "not accepted" toast lifetime (ms). */
+const WRONG_TOAST_MS = 900;
+/** API errors (429 / network) linger a bit longer. */
+const ERROR_TOAST_MS = 2800;
+/** How long the "time's up" beat stays before the next question appears. */
+const TIMEOUT_FLASH_MS = 1200;
+const SHAKE_MS = 420;
+/** History chips shown before collapsing into "+N more". */
+const MAX_VISIBLE_ATTEMPTS = 6;
+/** Highest tier payout — the full width of the meters bar. */
+const MAX_TIER_METERS = TIER_METERS[TIER_METERS.length - 1];
 
 @Component({
   selector: 'app-climb',
@@ -58,6 +83,7 @@ export class ClimbComponent implements AfterViewInit, OnDestroy {
   private readonly api = inject(ApiService);
   private readonly history = inject(HistoryService);
   private readonly storage = inject(StorageService);
+  private readonly injector = inject(Injector);
   readonly progress = inject(ProgressService);
   readonly i18n = inject(LanguageService);
 
@@ -71,8 +97,16 @@ export class ClimbComponent implements AfterViewInit, OnDestroy {
   readonly loadError = signal('');
 
   readonly guess = signal('');
-  readonly pending = signal(false);
-  readonly feedback = signal<Feedback | null>(null);
+  private readonly pendingId = signal<number | null>(null);
+  private pendingSeq = 0;
+  readonly pending = computed(() => this.pendingId() !== null);
+
+  /** Transient inline messages ("not accepted", API errors). */
+  readonly toast = signal<Toast | null>(null);
+  /** "Did you mean X?" chip for the latest wrong guess, if the API offered one. */
+  readonly suggestion = signal<string | null>(null);
+  /** Brief "time's up" beat shown while the service has already advanced. */
+  readonly timeoutFlash = signal<TimeoutFlash | null>(null);
   readonly shake = signal(false);
 
   readonly answers = signal<AnswersResponse | null>(null);
@@ -81,9 +115,14 @@ export class ClimbComponent implements AfterViewInit, OnDestroy {
 
   private statsReported = false;
   private lastSeenResults = 0;
+  private toastTimer: ReturnType<typeof setTimeout> | null = null;
+  private flashTimer: ReturnType<typeof setTimeout> | null = null;
+  private shakeTimer: ReturnType<typeof setTimeout> | null = null;
 
   /* ---- computed ---- */
   readonly summit = SUMMIT_METERS;
+  readonly questionCount = QUESTION_COUNT;
+  readonly ringCircumference = RING_CIRCUMFERENCE;
 
   readonly currentQuestion = computed(() => {
     const daily = this.daily();
@@ -91,11 +130,10 @@ export class ClimbComponent implements AfterViewInit, OnDestroy {
     return daily?.questions?.[idx] ?? null;
   });
 
-  /** While feedback is shown, keep displaying the answered question. */
-  readonly displayedIndex = computed(() => {
-    const fb = this.feedback();
-    return fb ? fb.index : this.progress.currentQuestionIndex();
-  });
+  /** During the brief "time's up" beat, keep showing the question that just expired. */
+  readonly displayedIndex = computed(
+    () => this.timeoutFlash()?.index ?? this.progress.currentQuestionIndex(),
+  );
 
   readonly displayedQuestion = computed(() => {
     const daily = this.daily();
@@ -108,19 +146,72 @@ export class ClimbComponent implements AfterViewInit, OnDestroy {
     return this.i18n.lang() === 'it' ? q.promptIt || q.prompt : q.prompt;
   });
 
+  /** Seconds left in the window — visible while guessing AND after a lock. */
   readonly secondsLeft = computed(() => this.progress.secondsLeft() ?? 0);
-  readonly ringOffset = computed(
-    () => RING_CIRCUMFERENCE * (1 - this.secondsLeft() / 30),
+  readonly urgent = computed(
+    () => this.secondsLeft() <= 5 && this.progress.phase() !== 'idle',
   );
-  readonly ringCircumference = RING_CIRCUMFERENCE;
+  readonly ringOffset = computed(() => {
+    const ratio = Math.min(1, Math.max(0, this.secondsLeft() / QUESTION_SECONDS));
+    return RING_CIRCUMFERENCE * (1 - ratio);
+  });
+
+  /** The locked answer for the current question (null while still guessing). */
+  readonly lockedAnswer = computed(() =>
+    this.progress.phase() === 'locked' ? this.progress.lockedAnswer() : null,
+  );
+
+  readonly isLastQuestion = computed(
+    () => this.progress.currentQuestionIndex() >= QUESTION_COUNT - 1,
+  );
 
   readonly results = computed(() => this.progress.results());
   readonly altitude = computed(() => this.progress.altitude());
   readonly summitReached = computed(() => this.altitude() >= SUMMIT_METERS);
   readonly summitGap = computed(() => Math.max(0, SUMMIT_METERS - this.altitude()));
-  readonly altitudeRatio = computed(
-    () => Math.min(1, this.altitude() / SUMMIT_METERS),
+  readonly altitudeRatio = computed(() =>
+    Math.min(1, this.altitude() / SUMMIT_METERS),
   );
+
+  /**
+   * Struck-through attempts for the question on screen: everything tried so far,
+   * minus the accepted attempt once the answer is locked (shown in the reveal).
+   */
+  readonly attempts = computed<readonly string[]>(() => {
+    const flash = this.timeoutFlash();
+    if (flash) return this.playerResult(flash.index)?.guesses ?? [];
+    const all = this.progress.currentGuesses();
+    return this.lockedAnswer() ? all.slice(0, -1) : all;
+  });
+
+  readonly visibleAttempts = computed<readonly string[]>(() => {
+    const all = this.attempts();
+    return all.length <= MAX_VISIBLE_ATTEMPTS
+      ? all
+      : all.slice(all.length - MAX_VISIBLE_ATTEMPTS);
+  });
+
+  readonly hiddenAttempts = computed(() =>
+    Math.max(0, this.attempts().length - MAX_VISIBLE_ATTEMPTS),
+  );
+
+  readonly dots = computed<readonly DotView[]>(() => {
+    const results = this.results();
+    const current = this.progress.currentQuestionIndex();
+    const completed = this.progress.completed();
+    return Array.from({ length: QUESTION_COUNT }, (_, index) => {
+      const r = results.find((x) => x.index === index);
+      if (r) {
+        return r.correct && r.tier
+          ? { index, state: 'hit' as const, color: this.tierColor(r.tier) }
+          : { index, state: 'miss' as const, color: null };
+      }
+      if (!completed && index === current && this.phase() === 'question') {
+        return { index, state: 'current' as const, color: null };
+      }
+      return { index, state: 'empty' as const, color: null };
+    });
+  });
 
   readonly streak = computed(() => this.history.streak());
 
@@ -129,14 +220,14 @@ export class ClimbComponent implements AfterViewInit, OnDestroy {
     const grid = this.results()
       .map((r) => (r.correct && r.tier ? TIER_EMOJI[r.tier - 1] : MISS_EMOJI))
       .join('');
+    // Share the real origin instead of a hardcoded domain that may not exist yet.
+    const site = typeof location !== 'undefined' ? location.origin : '';
     const lines = [
       `🏔️ ${this.t('share.headline')}`,
       `${this.t('home.day')} ${daily?.dayNumber ?? '—'} — ${this.t('share.score', { n: this.altitude() })}`,
       grid,
-      this.streak() > 0
-        ? `🔥 ${this.t('share.streak', { n: this.streak() })}`
-        : '',
-      this.t('share.url'),
+      this.streak() > 0 ? `🔥 ${this.t('share.streak', { n: this.streak() })}` : '',
+      site,
     ].filter((l) => l !== '');
     return lines.join('\n');
   });
@@ -153,35 +244,36 @@ export class ClimbComponent implements AfterViewInit, OnDestroy {
     return TIER_NAMES[Math.min(7, Math.max(1, tier)) - 1];
   }
 
+  /** Width (0..100) of the reward meters bar for a locked answer. */
+  protected meterPercent(meters: number): number {
+    return Math.max(0, Math.min(100, (meters / MAX_TIER_METERS) * 100));
+  }
+
+  protected dotLabel(dot: DotView): string {
+    const base = `${this.t('play.question')} ${dot.index + 1}`;
+    if (dot.state === 'miss') return `${base}: ${this.t('play.missed')}`;
+    if (dot.state === 'current') return `${base}: ${this.t('play.current')}`;
+    if (dot.state === 'empty') return `${base}: ${this.t('play.unanswered')}`;
+    const r = this.results().find((x) => x.index === dot.index);
+    const detail =
+      r?.tier !== undefined
+        ? `${this.tierName(r.tier)}, ${this.t('play.metersGained', { n: r.meters })}`
+        : '';
+    return `${base}: ${detail}`;
+  }
+
   constructor() {
-    // Watch for new results appearing without local feedback (30 s timeout
-    // fires inside ProgressService). MUST be created before the timer effect.
+    // Auto-advance from the countdown (timeout or a clock that ran out after a lock)
+    // arrives here because ProgressService owns the window. Local actions ("Next")
+    // sync `lastSeenResults` themselves so they are never mistaken for a timeout.
     effect(() => {
       const results = this.progress.results();
       if (results.length === this.lastSeenResults) return;
       const grew = results.length > this.lastSeenResults;
       this.lastSeenResults = results.length;
-      if (!grew) return;
-      if (this.feedback()) {
-        this.progress.stopTimer();
-        return; // feedback already shown by the submit flow
-      }
+      if (!grew || this.phase() !== 'question') return;
       const last = results[results.length - 1];
-      this.feedback.set(this.feedbackFor(last));
-      this.progress.stopTimer();
-      setTimeout(() => this.nextBtn()?.nativeElement.focus(), 0);
-    });
-
-    // Timer lifecycle: run only while an unanswered question is on screen.
-    effect(() => {
-      const ready =
-        this.phase() === 'question' &&
-        this.daily() !== null &&
-        this.feedback() === null &&
-        !this.pending() &&
-        !this.progress.completed() &&
-        this.progress.secondsLeft() === null;
-      if (ready) this.progress.startTimer();
+      this.onWindowClosed(last);
     });
 
     // UTC-day rollover (tab slept past midnight): reset and refetch.
@@ -204,11 +296,16 @@ export class ClimbComponent implements AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit(): void {
-    if (this.phase() === 'question') this.answerInput()?.nativeElement.focus();
+    if (this.phase() === 'question' && this.progress.phase() !== 'locked') {
+      this.answerInput()?.nativeElement.focus();
+    }
   }
 
   ngOnDestroy(): void {
     this.progress.stopTimer();
+    this.clearToastTimer();
+    this.clearFlashTimer();
+    this.clearShakeTimer();
   }
 
   /* ---- data loading ---- */
@@ -216,6 +313,7 @@ export class ClimbComponent implements AfterViewInit, OnDestroy {
   private async loadDay(): Promise<void> {
     this.phase.set('loading');
     this.loadError.set('');
+    this.resetLocalUi();
     const date = this.progress.today();
     try {
       const dto = await this.api.getDaily(date);
@@ -225,12 +323,12 @@ export class ClimbComponent implements AfterViewInit, OnDestroy {
         return;
       }
       this.daily.set(dto);
+      this.lastSeenResults = this.progress.results().length;
       if (this.progress.isTodayCompleted()) {
         this.enterResults();
       } else {
-        this.lastSeenResults = this.progress.results().length;
-        this.feedback.set(null);
         this.phase.set('question');
+        this.beginQuestion();
       }
     } catch (err) {
       this.loadError.set(describeApiError(err).message);
@@ -246,126 +344,263 @@ export class ClimbComponent implements AfterViewInit, OnDestroy {
     this.progress.resetForNewDate(date);
     this.daily.set(null);
     this.answers.set(null);
-    this.feedback.set(null);
-    this.guess.set('');
+    this.answersError.set(false);
+    this.copied.set(false);
+    this.resetLocalUi();
     this.statsReported = false;
     this.lastSeenResults = 0;
     void this.loadDay();
   }
 
+  /* ---- window flow ---- */
+
+  /**
+   * Reveal the current question (or the results) and open its 30 s window.
+   * Called on first load, after "Next", and after a window closes on the clock.
+   */
+  private beginQuestion(): void {
+    this.resetLocalUi();
+    if (this.progress.completed()) {
+      this.enterResults();
+      return;
+    }
+    this.progress.startTimer();
+    const locked = this.lockedAnswer();
+    if (locked) this.guess.set(locked.entityName ?? locked.guessedName);
+    this.focusAfterRender(locked ? 'next' : 'input');
+  }
+
+  /** ProgressService finalized the current question from the countdown. */
+  private onWindowClosed(last: QuestionResult): void {
+    if (last.locked && last.correct) {
+      // The clock ran out on a locked answer → keep the score and move on.
+      this.beginQuestion();
+      return;
+    }
+    if (!last.timedOut) {
+      this.beginQuestion();
+      return;
+    }
+    // Nothing was locked when time ran out: show "time's up" for a beat.
+    this.resetLocalUi();
+    this.timeoutFlash.set({ index: last.index });
+    this.flashTimer = setTimeout(() => {
+      this.flashTimer = null;
+      this.beginQuestion();
+    }, TIMEOUT_FLASH_MS);
+  }
+
   /* ---- gameplay ---- */
 
   protected async submit(): Promise<void> {
-    if (this.pending() || this.feedback() || this.phase() !== 'question') return;
+    if (this.phase() !== 'question' || this.timeoutFlash() !== null) return;
+    if (this.pending()) return;
+    if (this.progress.completed() || this.progress.phase() !== 'guessing') return;
     const q = this.currentQuestion();
     const daily = this.daily();
     const text = this.guess().trim();
     if (!q || !daily || text === '') return;
 
     const index = q.index;
-    this.pending.set(true);
+    const date = daily.date;
+    const token = ++this.pendingSeq;
+    this.pendingId.set(token);
+    this.clearToast();
+    this.suggestion.set(null);
+
+    let resp: GuessResponse | null = null;
+    let errorMessage = '';
     try {
-      const resp = await this.api.guess(daily.date, index, text);
-      if (this.progress.currentQuestionIndex() !== index || this.progress.completed()) {
-        return; // stale response (timeout fired meanwhile) — ignore
-      }
-      if (resp.correct) {
-        this.progress.lockIn({
-          index,
-          correct: true,
-          entity: resp.entity,
-          meters: resp.meters,
-          guessedName: text,
-        });
-        this.feedback.set({
-          index,
-          kind: 'correct',
-          entityName: resp.entity?.name,
-          tier: resp.entity?.tier,
-          meters: resp.meters,
-        });
-      } else if (resp.suggestion) {
-        this.feedback.set({
-          index,
-          kind: 'suggestion',
-          suggestionName: resp.suggestion.name,
-        });
-        this.triggerShake();
-      } else {
-        this.progress.lockIn({ index, correct: false, guessedName: text });
-        this.feedback.set({ index, kind: 'wrong' });
-        this.triggerShake();
-      }
-      if (this.progress.completed()) this.finishRun();
-      setTimeout(() => this.nextBtn()?.nativeElement.focus(), 0);
+      resp = await this.api.guess(date, index, text);
     } catch (err) {
-      this.feedback.set({
-        index,
-        kind: 'error',
-        message: describeApiError(err).message,
-      });
-    } finally {
-      this.pending.set(false);
+      errorMessage = describeApiError(err).message;
     }
+
+    // Drop the pending flag for this attempt before touching focus / UI.
+    if (this.pendingId() === token) this.pendingId.set(null);
+
+    // Stale response guards: day rolled over, the window expired, or the
+    // question already advanced / locked while the request was in flight.
+    if (this.phase() !== 'question' || this.timeoutFlash() !== null) return;
+    if (this.daily()?.date !== date || this.progress.today() !== date) return;
+    if (this.progress.completed()) return;
+    if (this.progress.currentQuestionIndex() !== index) return;
+    if (this.progress.phase() !== 'guessing') return;
+
+    if (resp === null) {
+      // API error (429 / network / 5xx): keep the typed text so Enter retries.
+      this.showToast(
+        { kind: 'error', message: errorMessage || this.t('generic.error') },
+        ERROR_TOAST_MS,
+      );
+      this.focusInput(true);
+      return;
+    }
+
+    if (resp.correct) {
+      // Lock the answer: tier badge + meters appear, the input is disabled.
+      // The timer keeps running; "Next" continues early, otherwise expire() advances.
+      this.progress.recordGuess(index, text, {
+        correct: true,
+        entity: resp.entity,
+        meters: resp.meters,
+      });
+      const locked = this.progress.lockedAnswer();
+      this.guess.set(locked?.entityName ?? text);
+      this.suggestion.set(null);
+      this.clearShake();
+      this.focusAfterRender('next');
+      return;
+    }
+
+    // Wrong guess (or close typo): record the attempt and NEVER advance.
+    // Input clears immediately, focus stays, the timer keeps running.
+    this.progress.recordGuess(index, text, { correct: false });
+    this.clearAndFocusInput();
+    this.triggerShake();
+    this.showToast({ kind: 'wrong' }, WRONG_TOAST_MS);
+    if (resp.suggestion?.name) this.suggestion.set(resp.suggestion.name);
   }
 
-  protected skipQuestion(): void {
-    if (this.pending() || this.feedback() || this.phase() !== 'question') return;
-    const index = this.progress.currentQuestionIndex();
-    this.progress.skip(false);
-    this.feedback.set({ index, kind: 'skipped' });
-    if (this.progress.completed()) this.finishRun();
-    setTimeout(() => this.nextBtn()?.nativeElement.focus(), 0);
-  }
-
+  /** Clicking "Did you mean X?" fills the input and re-submits. */
   protected acceptSuggestion(): void {
-    const fb = this.feedback();
-    if (fb?.kind !== 'suggestion' || !fb.suggestionName) return;
-    this.feedback.set(null);
-    this.guess.set(fb.suggestionName);
+    if (this.pending() || this.phase() !== 'question' || this.timeoutFlash() !== null) {
+      return;
+    }
+    if (this.progress.phase() !== 'guessing') return;
+    const name = this.suggestion();
+    if (!name) return;
+    this.suggestion.set(null);
+    this.guess.set(name);
+    const el = this.answerInput()?.nativeElement;
+    if (el) el.value = name;
     void this.submit();
   }
 
+  /** "Next" — only reachable after a lock; continues early or shows the results. */
   protected next(): void {
-    if (this.progress.completed()) {
-      this.enterResults();
-      return;
-    }
-    this.feedback.set(null);
-    this.guess.set('');
-    setTimeout(() => this.answerInput()?.nativeElement.focus(), 0);
+    if (this.phase() !== 'question') return;
+    if (this.progress.phase() !== 'locked') return;
+    this.progress.nextQuestion();
+    // Our own advance: keep the watcher in sync so it is not read as a timeout.
+    this.lastSeenResults = this.progress.results().length;
+    this.beginQuestion();
   }
 
-  /** Submit on Enter (keydown.enter) — no form element needed. */
+  protected onInput(value: string): void {
+    this.guess.set(value);
+    if (this.suggestion() !== null) this.suggestion.set(null);
+  }
+
+  /** Enter submits, Escape clears the field. */
   protected onInputKeydown(event: KeyboardEvent): void {
+    if (event.isComposing) return;
     if (event.key === 'Enter') {
       event.preventDefault();
-      if (this.feedback()) {
-        this.next();
-      } else {
-        void this.submit();
-      }
+      if (!this.pending()) void this.submit();
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      this.guess.set('');
+      const el = this.answerInput()?.nativeElement;
+      if (el) el.value = '';
     }
+  }
+
+  /* ---- UI helpers ---- */
+
+  private clearAndFocusInput(): void {
+    this.guess.set('');
+    const el = this.answerInput()?.nativeElement;
+    if (el) el.value = '';
+    this.focusInput(false);
+  }
+
+  private focusInput(select: boolean): void {
+    const el = this.answerInput()?.nativeElement;
+    if (!el) return;
+    el.focus();
+    if (select) el.select();
+  }
+
+  /** Focus the input (or the Next button when locked) once the DOM has rendered. */
+  private focusAfterRender(target: 'input' | 'next'): void {
+    afterNextRender(
+      () => {
+        if (this.phase() !== 'question') return;
+        if (target === 'next') {
+          this.nextBtn()?.nativeElement.focus();
+        } else {
+          this.answerInput()?.nativeElement.focus();
+        }
+      },
+      { injector: this.injector },
+    );
+  }
+
+  private showToast(toast: Toast, durationMs: number): void {
+    this.clearToastTimer();
+    this.toast.set(toast);
+    this.toastTimer = setTimeout(() => {
+      this.toastTimer = null;
+      this.toast.set(null);
+    }, durationMs);
+  }
+
+  private clearToast(): void {
+    this.clearToastTimer();
+    this.toast.set(null);
+  }
+
+  private clearToastTimer(): void {
+    if (this.toastTimer !== null) {
+      clearTimeout(this.toastTimer);
+      this.toastTimer = null;
+    }
+  }
+
+  private clearFlashTimer(): void {
+    if (this.flashTimer !== null) {
+      clearTimeout(this.flashTimer);
+      this.flashTimer = null;
+    }
+  }
+
+  private clearShakeTimer(): void {
+    if (this.shakeTimer !== null) {
+      clearTimeout(this.shakeTimer);
+      this.shakeTimer = null;
+    }
+  }
+
+  private clearShake(): void {
+    this.clearShakeTimer();
+    this.shake.set(false);
   }
 
   private triggerShake(): void {
+    this.clearShakeTimer();
     this.shake.set(false);
-    // retrigger CSS animation on consecutive misses
-    requestAnimationFrame(() => this.shake.set(true));
+    // Re-add the class on the next frame so consecutive misses replay the shake.
+    requestAnimationFrame(() => {
+      this.shake.set(true);
+      this.shakeTimer = setTimeout(() => {
+        this.shakeTimer = null;
+        this.shake.set(false);
+      }, SHAKE_MS);
+    });
   }
 
-  private feedbackFor(result: QuestionResult): Feedback {
-    if (result.timedOut) return { index: result.index, kind: 'timeout' };
-    if (result.correct && result.tier) {
-      return {
-        index: result.index,
-        kind: 'correct',
-        entityName: result.entityName,
-        tier: result.tier,
-        meters: result.meters,
-      };
-    }
-    return { index: result.index, kind: 'skipped' };
+  /** Clear everything tied to the question on screen (not the finalized results). */
+  private resetLocalUi(): void {
+    this.clearToastTimer();
+    this.clearFlashTimer();
+    this.clearShakeTimer();
+    this.guess.set('');
+    this.toast.set(null);
+    this.suggestion.set(null);
+    this.timeoutFlash.set(null);
+    this.shake.set(false);
+    this.pendingId.set(null);
   }
 
   /* ---- results ---- */
@@ -373,11 +608,13 @@ export class ClimbComponent implements AfterViewInit, OnDestroy {
   private finishRun(): void {
     const date = this.progress.today();
     const results = this.progress.results();
-    if (results.length >= 7) {
+    if (results.length >= QUESTION_COUNT) {
       this.history.recordRun(
         date,
         this.altitude(),
-        results.filter((r) => r.correct && r.tier).map((r) => r.tier as number),
+        results
+          .filter((r) => r.correct && r.tier)
+          .map((r) => r.tier as number),
       );
       if (!this.statsReported) {
         this.statsReported = true;
@@ -396,6 +633,7 @@ export class ClimbComponent implements AfterViewInit, OnDestroy {
 
   private enterResults(): void {
     this.progress.stopTimer();
+    this.resetLocalUi();
     this.finishRun(); // covers resumed runs that were never recorded
     this.phase.set('results');
     if (!this.answers() && !this.answersError()) void this.fetchAnswers();
@@ -417,6 +655,12 @@ export class ClimbComponent implements AfterViewInit, OnDestroy {
 
   protected playerResult(index: number): QuestionResult | undefined {
     return this.results().find((r) => r.index === index);
+  }
+
+  /** Failed attempts of a finished question (the accepted one is shown separately). */
+  protected triedAttempts(result: QuestionResult): readonly string[] {
+    const guesses = result.guesses ?? [];
+    return result.correct ? guesses.slice(0, -1) : guesses;
   }
 
   protected blurb(entity: { blurb: string; blurbIt: string }): string {
