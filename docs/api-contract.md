@@ -50,7 +50,9 @@ Open by design (documented trade-off; real product would gate it).
       "answers": [ { "id": "hero-abrams", "name": "Abrams", "tier": 1, "meters": 100, "blurb": "...", "blurbIt": "..." } ] }
   ] }
 ```
-Sorted by tier ascending, then name.
+Sorted by tier ascending, then name. The `tier` and `meters` here are the **effective daily
+tiers** (one tier 7 / 1200 m and one tier 1 / 100 m per question, the rest spread across 2–6),
+the same ones `/api/guess` scores with — not the raw dataset tier.
 
 ## POST /api/stats/complete  → 204 No Content
 Anonymous aggregate only, no PII:

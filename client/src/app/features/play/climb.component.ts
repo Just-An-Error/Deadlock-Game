@@ -10,8 +10,10 @@ import {
   effect,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { ApiService, describeApiError } from '../../core/services/api.service';
 import {
@@ -75,7 +77,7 @@ const MAX_TIER_METERS = TIER_METERS[TIER_METERS.length - 1];
 @Component({
   selector: 'app-climb',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [RouterLink, NgTemplateOutlet],
   templateUrl: './climb.component.html',
   styleUrl: './climb.component.scss',
 })
@@ -173,6 +175,33 @@ export class ClimbComponent implements AfterViewInit, OnDestroy {
     Math.min(1, this.altitude() / SUMMIT_METERS),
   );
 
+  /* ---- interactive tower ---- */
+
+  /** Number shown on the tower: finalized altitude plus the answer being locked. */
+  readonly displayedAltitude = computed(
+    () => this.altitude() + (this.lockedAnswer()?.meters ?? 0),
+  );
+
+  /** 0..100 position of the climber inside the tower (clamped at the summit). */
+  readonly towerPercent = computed(() =>
+    Math.min(100, Math.max(0, (this.displayedAltitude() / SUMMIT_METERS) * 100)),
+  );
+
+  /** Altitude bands drawn as thin ticks on the tower rail. */
+  readonly towerTicks = [25, 50, 75].map((percent) => ({
+    percent,
+    meters: Math.round((SUMMIT_METERS * percent) / 100),
+  }));
+
+  /** Screen-reader description of the current climb position. */
+  readonly towerAria = computed(() =>
+    this.t('play.tower.aria', { n: this.animatedAltitude(), summit: SUMMIT_METERS }),
+  );
+
+  /** Tweened altitude for the tower label (the marker itself moves via CSS). */
+  readonly animatedAltitude = signal(0);
+  private altitudeRaf: number | null = null;
+
   /**
    * Struck-through attempts for the question on screen: everything tried so far,
    * minus the accepted attempt once the answer is locked (shown in the reveal).
@@ -263,6 +292,9 @@ export class ClimbComponent implements AfterViewInit, OnDestroy {
   }
 
   constructor() {
+    // Animate the tower counter whenever the displayed altitude changes.
+    effect(() => this.animateAltitude(this.displayedAltitude()));
+
     // Auto-advance from the countdown (timeout or a clock that ran out after a lock)
     // arrives here because ProgressService owns the window. Local actions ("Next")
     // sync `lastSeenResults` themselves so they are never mistaken for a timeout.
@@ -306,6 +338,10 @@ export class ClimbComponent implements AfterViewInit, OnDestroy {
     this.clearToastTimer();
     this.clearFlashTimer();
     this.clearShakeTimer();
+    if (this.altitudeRaf !== null) {
+      cancelAnimationFrame(this.altitudeRaf);
+      this.altitudeRaf = null;
+    }
   }
 
   /* ---- data loading ---- */
@@ -575,6 +611,36 @@ export class ClimbComponent implements AfterViewInit, OnDestroy {
   private clearShake(): void {
     this.clearShakeTimer();
     this.shake.set(false);
+  }
+
+  /** Smoothly count the tower label toward a new altitude (850 ms, ease-out cubic). */
+  private animateAltitude(target: number): void {
+    if (typeof requestAnimationFrame !== 'function') {
+      this.animatedAltitude.set(target);
+      return;
+    }
+    if (this.altitudeRaf !== null) {
+      cancelAnimationFrame(this.altitudeRaf);
+      this.altitudeRaf = null;
+    }
+    // untracked: the effect that calls this must not re-run on every frame of the tween.
+    const from = untracked(() => this.animatedAltitude());
+    if (from === target) return;
+
+    const start = performance.now();
+    const duration = 850;
+    const step = (now: number) => {
+      const t = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      this.animatedAltitude.set(Math.round(from + (target - from) * eased));
+      if (t < 1) {
+        this.altitudeRaf = requestAnimationFrame(step);
+      } else {
+        this.altitudeRaf = null;
+        this.animatedAltitude.set(target);
+      }
+    };
+    this.altitudeRaf = requestAnimationFrame(step);
   }
 
   private triggerShake(): void {

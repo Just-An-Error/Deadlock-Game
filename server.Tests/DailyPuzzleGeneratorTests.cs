@@ -84,6 +84,44 @@ public class DailyPuzzleGeneratorTests
     }
 
     [Fact]
+    public void Question_pools_have_one_top_and_one_bottom_tier()
+    {
+        var generator = TestDataset.CreateGenerator();
+        for (var i = 0; i < 60; i++)
+        {
+            var date = new DateOnly(2026, 1, 1).AddDays(i);
+            var puzzle = generator.Generate(date);
+            foreach (var question in puzzle.Questions)
+            {
+                var template = QuestionTemplate.All.First(t => t.Id == question.TemplateId);
+                var scored = generator.ComputeScoredPool(date, template);
+                Assert.Equal(question.AnswerCount, scored.Count);
+                Assert.Equal(1, scored.Count(a => a.Tier == DailyPuzzleGenerator.TopTier));
+                Assert.Equal(1, scored.Count(a => a.Tier == DailyPuzzleGenerator.BottomTier));
+                Assert.Equal(
+                    Enumerable.Range(1, 7),
+                    scored.Select(a => a.Tier).Distinct().OrderBy(t => t));
+            }
+        }
+    }
+
+    [Fact]
+    public void Scored_pool_is_deterministic_for_a_date_and_template()
+    {
+        var generator = TestDataset.CreateGenerator();
+        var date = new DateOnly(2026, 12, 18);
+        var template = QuestionTemplate.All.First(t => t.Id == "hero-any");
+        var a = generator.ComputeScoredPool(date, template);
+        var b = generator.ComputeScoredPool(date, template);
+        Assert.Equal(a.Select(x => (x.Entity.Id, x.Tier)), b.Select(x => (x.Entity.Id, x.Tier)));
+
+        var nextDay = generator.ComputeScoredPool(date.AddDays(1), template);
+        Assert.Equal(a.Count, nextDay.Count);
+        Assert.Equal(1, nextDay.Count(x => x.Tier == DailyPuzzleGenerator.TopTier));
+        Assert.Equal(1, nextDay.Count(x => x.Tier == DailyPuzzleGenerator.BottomTier));
+    }
+
+    [Fact]
     public void TryParseDate_accepts_only_iso_dates()
     {
         Assert.True(DailyPuzzleGenerator.TryParseDate("2026-12-17", out var ok));

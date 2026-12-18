@@ -90,13 +90,14 @@ public class ApiIntegrationTests : IClassFixture<SoulspireTestFactory>
         // so discover the right index from the open answers endpoint for the same date).
         var answers = await client.GetFromJsonAsync<AnswersResponse>("/api/daily/2026-12-17/answers", _json);
         Assert.NotNull(answers);
-        var heroIndex = answers!.Questions
-            .First(q => q.Answers.Any(a => a.Id == "hero-abrams")).Index;
+        var heroQuestion = answers!.Questions
+            .First(q => q.Answers.Any(a => a.Id == "hero-abrams"));
+        var expected = heroQuestion.Answers.First(a => a.Id == "hero-abrams");
 
         var response = await client.PostAsJsonAsync("/api/guess", new GuessRequest
         {
             Date = "2026-12-17",
-            Index = heroIndex,
+            Index = heroQuestion.Index,
             Guess = "ABRAMS ",
         }, _json);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -107,8 +108,8 @@ public class ApiIntegrationTests : IClassFixture<SoulspireTestFactory>
         Assert.NotNull(body.Entity);
         Assert.Equal("hero-abrams", body.Entity.Id);
         Assert.Equal("Abrams", body.Entity.Name);
-        Assert.Equal(1, body.Entity.Tier);
-        Assert.Equal(100, body.Meters);
+        Assert.Equal(expected.Tier, body.Entity.Tier);
+        Assert.Equal(expected.Meters, body.Meters);
         Assert.Null(body.Suggestion);
     }
 
@@ -171,6 +172,15 @@ public class ApiIntegrationTests : IClassFixture<SoulspireTestFactory>
                 Assert.False(string.IsNullOrWhiteSpace(a.BlurbIt));
                 Assert.Equal(Soulspire.Server.Services.TierTable.MetersFor(a.Tier), a.Meters);
             });
+
+            // One jackpot and one safe answer per question; every tier is represented.
+            Assert.Equal(1, question.Answers.Count(a => a.Tier == 7));
+            Assert.Equal(1, question.Answers.Count(a => a.Tier == 1));
+            Assert.Equal(1200, question.Answers.Single(a => a.Tier == 7).Meters);
+            Assert.Equal(100, question.Answers.Single(a => a.Tier == 1).Meters);
+            Assert.Equal(
+                Enumerable.Range(1, 7),
+                question.Answers.Select(a => a.Tier).Distinct().OrderBy(t => t));
         }
 
         var raw = await response.Content.ReadAsStringAsync();

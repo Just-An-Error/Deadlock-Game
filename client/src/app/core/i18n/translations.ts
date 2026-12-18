@@ -162,6 +162,16 @@ const en: Dict = {
   'play.missed': 'Missed',
   'play.current': 'Current',
   'play.unanswered': 'Unanswered',
+
+  // Play — interactive tower
+  'play.tower.label': 'Climb progress',
+  'play.tower.kicker': 'Your climb',
+  'play.tower.final': 'Final altitude',
+  'play.tower.summit': 'Summit',
+  'play.tower.hint': 'Answer to rise. The rarer the answer, the higher you climb.',
+  'play.tower.lockedHint': '+{n} m locked — press Next or let the clock run.',
+  'play.tower.finalHint': 'Your run is locked in. Review the route below.',
+  'play.tower.aria': 'Altitude {n} of {summit} meters.',
 };
 
 const it: Dict = {
@@ -308,6 +318,16 @@ const it: Dict = {
   'play.missed': 'Mancata',
   'play.current': 'In corso',
   'play.unanswered': 'Senza risposta',
+
+  // Play — interactive tower
+  'play.tower.label': 'Progresso della scalata',
+  'play.tower.kicker': 'La tua scalata',
+  'play.tower.final': 'Altitudine finale',
+  'play.tower.summit': 'Vetta',
+  'play.tower.hint': 'Rispondi per salire. Più rara è la risposta, più in alto arrivi.',
+  'play.tower.lockedHint': '+{n} m bloccati — premi Avanti o lascia scorrere il tempo.',
+  'play.tower.finalHint': 'La scalata è conclusa. Ripassa il percorso qui sotto.',
+  'play.tower.aria': 'Altitudine {n} su {summit} metri.',
 };
 
 const dicts: Record<Lang, Dict> = { en, it };

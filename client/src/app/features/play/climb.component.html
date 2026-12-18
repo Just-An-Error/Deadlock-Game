@@ -11,320 +11,422 @@
   </section>
 } @else if (phase() === 'question') {
   <section class="climb play">
-    <!-- progress dots -->
-    <div
-      class="dots"
-      role="list"
-      [attr.aria-label]="t('play.question') + ' ' + (progress.currentQuestionIndex() + 1) + ' ' + t('play.of') + ' ' + questionCount"
-    >
-      @for (d of dots(); track d.index) {
-        <span
-          class="dot"
-          role="listitem"
-          [class.hit]="d.state === 'hit'"
-          [class.miss]="d.state === 'miss'"
-          [class.current]="d.state === 'current'"
-          [style.--tier-color]="d.color"
-          [attr.aria-label]="dotLabel(d)"
-          [attr.aria-current]="d.state === 'current' ? 'step' : null"
-        ></span>
-      }
-    </div>
-
-    <!-- question card -->
-    <article
-      class="qcard"
-      [class.is-locked]="lockedAnswer() !== null"
-      [class.is-expired]="timeoutFlash() !== null"
-    >
-      <div class="qcard-body">
-        <header class="qcard-head">
-          <span class="qcount">
-            {{ t('play.question') }}
-            <strong class="qcount-num">{{ displayedIndex() + 1 }}</strong>
-            <span class="qcount-of">{{ t('play.of') }} {{ questionCount }}</span>
-          </span>
-
-          <span
-            class="timer"
-            role="timer"
-            [class.urgent]="urgent()"
-            [class.locked]="lockedAnswer() !== null"
-            [attr.aria-label]="secondsLeft() + ' ' + t('play.timeLeft')"
-          >
-            <svg class="ring" viewBox="0 0 84 84" aria-hidden="true" focusable="false">
-              <defs>
-                <linearGradient id="sp-timer-grad" x1="0" y1="0" x2="1" y2="1">
-                  <stop class="grad-a" offset="0" />
-                  <stop class="grad-b" offset="1" />
-                </linearGradient>
-              </defs>
-              <circle class="ring-track" cx="42" cy="42" r="36" />
-              <circle class="ring-inner" cx="42" cy="42" r="29" />
-              <circle
-                class="ring-fg"
-                cx="42"
-                cy="42"
-                r="36"
-                [style.stroke-dasharray]="ringCircumference"
-                [style.stroke-dashoffset]="ringOffset()"
-              />
-            </svg>
-            <span class="timer-num" aria-hidden="true">{{ secondsLeft() }}</span>
-          </span>
-        </header>
-
-        <h2 class="prompt">{{ prompt() }}</h2>
-        <div class="ornament" aria-hidden="true">
-          <span></span><i></i><span></span>
+    <div class="climb-shell">
+      <div class="climb-main">
+        <!-- compact altitude strip, visible only when the tower is hidden -->
+        <div class="tower-mini">
+          <div class="mini-head">
+            <span class="mini-kicker">{{ t('play.tower.kicker') }}</span>
+            <strong>{{ animatedAltitude() }} <em>m</em></strong>
+          </div>
+          <div class="mini-track" aria-hidden="true">
+            <span [style.width.%]="towerPercent()"></span>
+          </div>
+          <div class="mini-foot">
+            <span>0</span>
+            <span>{{ t('play.tower.summit') }} · {{ summit }} m</span>
+          </div>
         </div>
 
-        @if (lockedAnswer(); as la) {
-          <!-- ===== LOCKED: tier badge + meters, input disabled, Next ===== -->
-          <div
-            class="reveal"
-            role="status"
-            aria-live="polite"
-            [style.--tier-color]="tierColor(la.tier ?? 1)"
-          >
-            <div class="sigil-wrap">
-              <div class="sigil">
-                <span class="sigil-tier">{{ t('play.tier') }} {{ la.tier ?? 1 }}</span>
-                <span class="sigil-name">{{ tierName(la.tier ?? 1) }}</span>
-              </div>
-            </div>
-            <div class="reveal-info">
-              <p class="reveal-kicker">{{ t('play.answerLocked') }}</p>
-              <p class="reveal-entity">{{ la.entityName }}</p>
-              <div class="meter" aria-hidden="true">
-                <span class="meter-fill" [style.--fill]="meterPercent(la.meters)"></span>
-              </div>
-              <p class="reveal-meters">{{ t('play.metersGained', { n: la.meters }) }}</p>
-            </div>
-          </div>
+        <!-- progress dots -->
+        <div
+          class="dots"
+          role="list"
+          [attr.aria-label]="t('play.question') + ' ' + (progress.currentQuestionIndex() + 1) + ' ' + t('play.of') + ' ' + questionCount"
+        >
+          @for (d of dots(); track d.index) {
+            <span
+              class="dot"
+              role="listitem"
+              [class.hit]="d.state === 'hit'"
+              [class.miss]="d.state === 'miss'"
+              [class.current]="d.state === 'current'"
+              [style.--tier-color]="d.color"
+              [attr.aria-label]="dotLabel(d)"
+              [attr.aria-current]="d.state === 'current' ? 'step' : null"
+            ></span>
+          }
+        </div>
 
-          <div class="answer-row locked-row">
-            <label class="sr-only" for="answer-input">{{ t('play.placeholder') }}</label>
-            <input
-              #answerInput
-              id="answer-input"
-              class="answer-input locked-input"
-              type="text"
-              autocomplete="off"
-              spellcheck="false"
-              [value]="guess()"
-              disabled
-              [attr.aria-label]="t('play.answerLocked')"
-            />
-            <button #nextBtn type="button" class="btn next" (click)="next()">
-              @if (isLastQuestion()) {
-                {{ t('play.seeResults') }}
-              } @else {
-                {{ t('play.next') }}
-              }
-            </button>
-          </div>
-          <p class="next-hint">{{ t('play.nextHint') }}</p>
-        } @else if (timeoutFlash() !== null) {
-          <!-- ===== TIME'S UP: brief beat before the next question ===== -->
-          <div class="timeup" role="status" aria-live="assertive">
-            <p class="timeup-title">{{ t('play.timeUpTitle') }}</p>
-            <p class="timeup-sub">{{ t('play.timeUpSub') }}</p>
-          </div>
-        } @else {
-          <!-- ===== GUESSING: unlimited attempts inside the 30 s window ===== -->
-          <div class="answer-row" [class.shake]="shake()">
-            <label class="sr-only" for="answer-input">{{ t('play.placeholder') }}</label>
-            <input
-              #answerInput
-              id="answer-input"
-              class="answer-input"
-              type="text"
-              autocomplete="off"
-              autocapitalize="off"
-              autocorrect="off"
-              spellcheck="false"
-              [placeholder]="t('play.placeholder')"
-              [value]="guess()"
-              (input)="onInput($any($event.target).value)"
-              (keydown)="onInputKeydown($event)"
-              [readOnly]="pending()"
-              [attr.aria-busy]="pending()"
-              aria-describedby="guess-feedback"
-            />
-            <button
-              type="button"
-              class="btn primary"
-              (click)="submit()"
-              [disabled]="pending() || guess().trim() === ''"
-            >
-              {{ pending() ? t('play.checking') : t('play.guess') }}
-            </button>
-          </div>
+        <!-- question card -->
+        <article
+          class="qcard"
+          [class.is-locked]="lockedAnswer() !== null"
+          [class.is-expired]="timeoutFlash() !== null"
+        >
+          <div class="qcard-body">
+            <header class="qcard-head">
+              <span class="qcount">
+                {{ t('play.question') }}
+                <strong class="qcount-num">{{ displayedIndex() + 1 }}</strong>
+                <span class="qcount-of">{{ t('play.of') }} {{ questionCount }}</span>
+              </span>
 
-          <div id="guess-feedback" class="inline-feedback" aria-live="polite">
-            <div class="toast-slot">
-              @if (toast(); as tst) {
-                <span class="toast" [class.error]="tst.kind === 'error'">
-                  {{ tst.kind === 'error' ? tst.message : t('play.notAccepted') }}
-                </span>
-              }
+              <span
+                class="timer"
+                role="timer"
+                [class.urgent]="urgent()"
+                [class.locked]="lockedAnswer() !== null"
+                [attr.aria-label]="secondsLeft() + ' ' + t('play.timeLeft')"
+              >
+                <svg class="ring" viewBox="0 0 84 84" aria-hidden="true" focusable="false">
+                  <defs>
+                    <linearGradient id="sp-timer-grad" x1="0" y1="0" x2="1" y2="1">
+                      <stop class="grad-a" offset="0" />
+                      <stop class="grad-b" offset="1" />
+                    </linearGradient>
+                  </defs>
+                  <circle class="ring-track" cx="42" cy="42" r="36" />
+                  <circle class="ring-inner" cx="42" cy="42" r="29" />
+                  <circle
+                    class="ring-fg"
+                    cx="42"
+                    cy="42"
+                    r="36"
+                    [style.stroke-dasharray]="ringCircumference"
+                    [style.stroke-dashoffset]="ringOffset()"
+                  />
+                </svg>
+                <span class="timer-num" aria-hidden="true">{{ secondsLeft() }}</span>
+              </span>
+            </header>
+
+            <h2 class="prompt">{{ prompt() }}</h2>
+            <div class="ornament" aria-hidden="true">
+              <span></span><i></i><span></span>
             </div>
-            @if (suggestion(); as sug) {
-              <div class="suggestion-row">
-                <span class="suggestion-label">{{ t('play.suggestionPrefix') }}</span>
+
+            @if (lockedAnswer(); as la) {
+              <!-- ===== LOCKED: tier badge + meters, input disabled, Next ===== -->
+              <div
+                class="reveal"
+                role="status"
+                aria-live="polite"
+                [style.--tier-color]="tierColor(la.tier ?? 1)"
+              >
+                <div class="sigil-wrap">
+                  <div class="sigil">
+                    <span class="sigil-tier">{{ t('play.tier') }} {{ la.tier ?? 1 }}</span>
+                    <span class="sigil-name">{{ tierName(la.tier ?? 1) }}</span>
+                  </div>
+                </div>
+                <div class="reveal-info">
+                  <p class="reveal-kicker">{{ t('play.answerLocked') }}</p>
+                  <p class="reveal-entity">{{ la.entityName }}</p>
+                  <div class="meter" aria-hidden="true">
+                    <span class="meter-fill" [style.--fill]="meterPercent(la.meters)"></span>
+                  </div>
+                  <p class="reveal-meters">{{ t('play.metersGained', { n: la.meters }) }}</p>
+                </div>
+              </div>
+
+              <div class="answer-row locked-row">
+                <label class="sr-only" for="answer-input">{{ t('play.placeholder') }}</label>
+                <input
+                  #answerInput
+                  id="answer-input"
+                  class="answer-input locked-input"
+                  type="text"
+                  autocomplete="off"
+                  spellcheck="false"
+                  [value]="guess()"
+                  disabled
+                  [attr.aria-label]="t('play.answerLocked')"
+                />
+                <button #nextBtn type="button" class="btn next" (click)="next()">
+                  @if (isLastQuestion()) {
+                    {{ t('play.seeResults') }}
+                  } @else {
+                    {{ t('play.next') }}
+                  }
+                </button>
+              </div>
+              <p class="next-hint">{{ t('play.nextHint') }}</p>
+            } @else if (timeoutFlash() !== null) {
+              <!-- ===== TIME'S UP: brief beat before the next question ===== -->
+              <div class="timeup" role="status" aria-live="assertive">
+                <p class="timeup-title">{{ t('play.timeUpTitle') }}</p>
+                <p class="timeup-sub">{{ t('play.timeUpSub') }}</p>
+              </div>
+            } @else {
+              <!-- ===== GUESSING: unlimited attempts inside the 30 s window ===== -->
+              <div class="answer-row" [class.shake]="shake()">
+                <label class="sr-only" for="answer-input">{{ t('play.placeholder') }}</label>
+                <input
+                  #answerInput
+                  id="answer-input"
+                  class="answer-input"
+                  type="text"
+                  autocomplete="off"
+                  autocapitalize="off"
+                  autocorrect="off"
+                  spellcheck="false"
+                  [placeholder]="t('play.placeholder')"
+                  [value]="guess()"
+                  (input)="onInput($any($event.target).value)"
+                  (keydown)="onInputKeydown($event)"
+                  [readOnly]="pending()"
+                  [attr.aria-busy]="pending()"
+                  aria-describedby="guess-feedback"
+                />
                 <button
                   type="button"
-                  class="chip suggest-chip"
-                  (click)="acceptSuggestion()"
-                  [disabled]="pending()"
-                  [attr.aria-label]="t('play.suggestionAccept', { name: sug })"
+                  class="btn primary"
+                  (click)="submit()"
+                  [disabled]="pending() || guess().trim() === ''"
                 >
-                  {{ sug }}?
+                  {{ pending() ? t('play.checking') : t('play.guess') }}
                 </button>
+              </div>
+
+              <div id="guess-feedback" class="inline-feedback" aria-live="polite">
+                <div class="toast-slot">
+                  @if (toast(); as tst) {
+                    <span class="toast" [class.error]="tst.kind === 'error'">
+                      {{ tst.kind === 'error' ? tst.message : t('play.notAccepted') }}
+                    </span>
+                  }
+                </div>
+                @if (suggestion(); as sug) {
+                  <div class="suggestion-row">
+                    <span class="suggestion-label">{{ t('play.suggestionPrefix') }}</span>
+                    <button
+                      type="button"
+                      class="chip suggest-chip"
+                      (click)="acceptSuggestion()"
+                      [disabled]="pending()"
+                      [attr.aria-label]="t('play.suggestionAccept', { name: sug })"
+                    >
+                      {{ sug }}?
+                    </button>
+                  </div>
+                }
+              </div>
+
+              @if (!consentAsked()) {
+                <p class="consent-hint">{{ t('play.consentHint') }}</p>
+              }
+            }
+
+            <!-- ===== guess history for the question on screen ===== -->
+            @if (attempts().length > 0) {
+              <div class="history">
+                <span class="history-label">{{ t('play.attemptsLabel') }}</span>
+                <div class="history-chips">
+                  @if (hiddenAttempts() > 0) {
+                    <span class="attempt-more">{{ t('play.moreAttempts', { n: hiddenAttempts() }) }}</span>
+                  }
+                  @for (g of visibleAttempts(); track $index) {
+                    <span class="attempt-chip">{{ g }}</span>
+                  }
+                </div>
               </div>
             }
           </div>
-
-          @if (!consentAsked()) {
-            <p class="consent-hint">{{ t('play.consentHint') }}</p>
-          }
-        }
-
-        <!-- ===== guess history for the question on screen ===== -->
-        @if (attempts().length > 0) {
-          <div class="history">
-            <span class="history-label">{{ t('play.attemptsLabel') }}</span>
-            <div class="history-chips">
-              @if (hiddenAttempts() > 0) {
-                <span class="attempt-more">{{ t('play.moreAttempts', { n: hiddenAttempts() }) }}</span>
-              }
-              @for (g of visibleAttempts(); track $index) {
-                <span class="attempt-chip">{{ g }}</span>
-              }
-            </div>
-          </div>
-        }
+        </article>
       </div>
-    </article>
+
+      <ng-container [ngTemplateOutlet]="tower" />
+    </div>
   </section>
 } @else {
   <!-- ============ RESULTS ============ -->
   <section class="climb results">
-    <header class="results-head">
-      <h2 class="results-title">{{ t('play.results.title') }}</h2>
-      <div class="ornament" aria-hidden="true">
-        <span></span><i></i><span></span>
-      </div>
-    </header>
+    <div class="climb-shell">
+      <div class="climb-main results-main">
+        <header class="results-head">
+          <h2 class="results-title">{{ t('play.results.title') }}</h2>
+          <div class="ornament" aria-hidden="true">
+            <span></span><i></i><span></span>
+          </div>
+        </header>
 
-    <div class="alt-block" [class.summit]="summitReached()">
-      @if (summitReached()) {
-        <p class="summit-flag">{{ t('play.results.summitReached') }}</p>
-      }
-      <p class="alt-value">
-        {{ altitude() }} <span class="alt-unit">m</span>
-      </p>
-      @if (!summitReached()) {
-        <p class="alt-gap">{{ t('play.results.summitShort', { n: summitGap() }) }}</p>
-      }
-      <div
-        class="alt-bar"
-        role="progressbar"
-        [attr.aria-valuenow]="altitude()"
-        aria-valuemin="0"
-        [attr.aria-valuemax]="summit"
-      >
-        <div class="alt-fill" [style.width.%]="altitudeRatio() * 100"></div>
-        <span class="summit-mark" style="left: 100%" aria-hidden="true"></span>
-      </div>
-      <p class="streak-line">
-        @if (streak() > 1) {
-          {{ t('play.results.streak', { n: streak() }) }}
-        } @else if (streak() === 1) {
-          {{ t('play.results.streak1') }}
-        }
-      </p>
-    </div>
-
-    <div class="share-row">
-      <button type="button" class="btn primary" (click)="copyShare()">
-        {{ copied() ? t('play.results.copied') : t('play.results.share') }}
-      </button>
-      <a class="btn ghost" routerLink="/history">{{ t('play.results.history') }}</a>
-    </div>
-
-    <details class="share-raw" open>
-      <summary>{{ t('play.results.share') }}</summary>
-      <pre class="share-text">{{ shareText() }}</pre>
-    </details>
-
-    <section class="review" aria-labelledby="review-title">
-      <h3 id="review-title" class="section-title">{{ t('play.results.reviewTitle') }}</h3>
-      <p class="review-hint">{{ t('play.results.reviewHint') }}</p>
-
-      @if (answersError()) {
-        <p class="error-text">
-          {{ t('play.results.answersError') }}
-          <button type="button" class="chip" (click)="fetchAnswers()">
-            {{ t('generic.retry') }}
-          </button>
-        </p>
-      } @else if (answers() === null) {
-        <p class="mystic" aria-busy="true">{{ t('play.results.loadingAnswers') }}</p>
-      } @else {
-        @for (q of answers()!.questions; track q.index) {
-          <article class="review-q">
-            <h4 class="review-prompt">
-              {{ i18n.lang() === 'it' ? q.promptIt || q.prompt : q.prompt }}
-            </h4>
-            <ul class="answer-list">
-              @for (a of q.answers; track a.id) {
-                <li class="answer-item" [style.--tier-color]="tierColor(a.tier)">
-                  <span class="a-name">{{ a.name }}</span>
-                  <span class="a-tier">{{ tierName(a.tier) }} · {{ a.meters }} m</span>
-                  <span class="a-blurb">{{ blurb(a) }}</span>
-                </li>
-              }
-            </ul>
-            @if (playerResult(q.index); as mine) {
-              <div class="mine" [class.hit]="mine.correct" [class.miss]="!mine.correct">
-                @if (mine.correct) {
-                  <p class="mine-line">
-                    <span class="mine-mark" aria-hidden="true">◆</span>
-                    {{ t('play.correct') }}
-                    <strong class="mine-entity">{{ mine.entityName }}</strong>
-                    @if (mine.tier) {
-                      <span class="mine-tier" [style.--tier-color]="tierColor(mine.tier)">
-                        {{ tierName(mine.tier) }} · {{ t('play.tier') }} {{ mine.tier }}
-                      </span>
-                    }
-                    <span class="mine-meters">{{ t('play.metersGained', { n: mine.meters }) }}</span>
-                  </p>
-                } @else if (mine.timedOut) {
-                  <p class="mine-line">
-                    <span class="mine-mark" aria-hidden="true">✕</span>
-                    {{ t('play.timeout') }}
-                  </p>
-                } @else {
-                  <p class="mine-line">
-                    <span class="mine-mark" aria-hidden="true">✕</span>
-                    {{ t('play.skipped') }}
-                  </p>
-                }
-                @if (triedAttempts(mine).length > 0) {
-                  <p class="mine-tried">
-                    <span class="tried-label">{{ t('play.youTried') }}</span>
-                    @for (g of triedAttempts(mine); track $index) {
-                      <span class="tried-chip">{{ g }}</span>
-                    }
-                  </p>
-                }
-              </div>
+        <div class="alt-block" [class.summit]="summitReached()">
+          @if (summitReached()) {
+            <p class="summit-flag">{{ t('play.results.summitReached') }}</p>
+          }
+          <p class="alt-value">
+            {{ altitude() }} <span class="alt-unit">m</span>
+          </p>
+          @if (!summitReached()) {
+            <p class="alt-gap">{{ t('play.results.summitShort', { n: summitGap() }) }}</p>
+          }
+          <div
+            class="alt-bar"
+            role="progressbar"
+            [attr.aria-valuenow]="altitude()"
+            aria-valuemin="0"
+            [attr.aria-valuemax]="summit"
+          >
+            <div class="alt-fill" [style.width.%]="altitudeRatio() * 100"></div>
+            <span class="summit-mark" style="left: 100%" aria-hidden="true"></span>
+          </div>
+          <p class="streak-line">
+            @if (streak() > 1) {
+              {{ t('play.results.streak', { n: streak() }) }}
+            } @else if (streak() === 1) {
+              {{ t('play.results.streak1') }}
             }
-          </article>
-        }
-      }
-    </section>
+          </p>
+        </div>
+
+        <div class="share-row">
+          <button type="button" class="btn primary" (click)="copyShare()">
+            {{ copied() ? t('play.results.copied') : t('play.results.share') }}
+          </button>
+          <a class="btn ghost" routerLink="/history">{{ t('play.results.history') }}</a>
+        </div>
+
+        <details class="share-raw" open>
+          <summary>{{ t('play.results.share') }}</summary>
+          <pre class="share-text">{{ shareText() }}</pre>
+        </details>
+
+        <section class="review" aria-labelledby="review-title">
+          <h3 id="review-title" class="section-title">{{ t('play.results.reviewTitle') }}</h3>
+          <p class="review-hint">{{ t('play.results.reviewHint') }}</p>
+
+          @if (answersError()) {
+            <p class="error-text">
+              {{ t('play.results.answersError') }}
+              <button type="button" class="chip" (click)="fetchAnswers()">
+                {{ t('generic.retry') }}
+              </button>
+            </p>
+          } @else if (answers() === null) {
+            <p class="mystic" aria-busy="true">{{ t('play.results.loadingAnswers') }}</p>
+          } @else {
+            @for (q of answers()!.questions; track q.index) {
+              <article class="review-q">
+                <h4 class="review-prompt">
+                  {{ i18n.lang() === 'it' ? q.promptIt || q.prompt : q.prompt }}
+                </h4>
+                <ul class="answer-list">
+                  @for (a of q.answers; track a.id) {
+                    <li class="answer-item" [style.--tier-color]="tierColor(a.tier)">
+                      <span class="a-name">{{ a.name }}</span>
+                      <span class="a-tier">{{ tierName(a.tier) }} · {{ a.meters }} m</span>
+                      <span class="a-blurb">{{ blurb(a) }}</span>
+                    </li>
+                  }
+                </ul>
+                @if (playerResult(q.index); as mine) {
+                  <div class="mine" [class.hit]="mine.correct" [class.miss]="!mine.correct">
+                    @if (mine.correct) {
+                      <p class="mine-line">
+                        <span class="mine-mark" aria-hidden="true">◆</span>
+                        {{ t('play.correct') }}
+                        <strong class="mine-entity">{{ mine.entityName }}</strong>
+                        @if (mine.tier) {
+                          <span class="mine-tier" [style.--tier-color]="tierColor(mine.tier)">
+                            {{ tierName(mine.tier) }} · {{ t('play.tier') }} {{ mine.tier }}
+                          </span>
+                        }
+                        <span class="mine-meters">{{ t('play.metersGained', { n: mine.meters }) }}</span>
+                      </p>
+                    } @else if (mine.timedOut) {
+                      <p class="mine-line">
+                        <span class="mine-mark" aria-hidden="true">✕</span>
+                        {{ t('play.timeout') }}
+                      </p>
+                    } @else {
+                      <p class="mine-line">
+                        <span class="mine-mark" aria-hidden="true">✕</span>
+                        {{ t('play.skipped') }}
+                      </p>
+                    }
+                    @if (triedAttempts(mine).length > 0) {
+                      <p class="mine-tried">
+                        <span class="tried-label">{{ t('play.youTried') }}</span>
+                        @for (g of triedAttempts(mine); track $index) {
+                          <span class="tried-chip">{{ g }}</span>
+                        }
+                      </p>
+                    }
+                  </div>
+                }
+              </article>
+            }
+          }
+        </section>
+      </div>
+
+      <ng-container [ngTemplateOutlet]="tower" />
+    </div>
   </section>
 }
+
+<!-- Shared tower progress panel (question + results) -->
+<ng-template #tower>
+  <aside
+    class="tower-panel"
+    [class.is-final]="phase() === 'results'"
+    [attr.aria-label]="t('play.tower.label')"
+  >
+    <header class="tower-head">
+      <span class="tower-kicker">
+        {{ phase() === 'results' ? t('play.tower.final') : t('play.tower.kicker') }}
+      </span>
+      <span class="tower-day">{{ t('home.day') }} {{ daily()?.dayNumber ?? '—' }}</span>
+    </header>
+
+    <div class="tower-stage">
+      <img class="tower-city" src="assets/city-night.svg" alt="" aria-hidden="true" draggable="false" />
+      <img class="tower-art" src="assets/skyscraper.svg" alt="" aria-hidden="true" draggable="false" />
+
+      <!-- everything below the current altitude catches the light -->
+      <span
+        class="tower-lit"
+        aria-hidden="true"
+        [class.on]="towerPercent() > 0"
+        [style.height.%]="towerPercent()"
+      ></span>
+      <span
+        class="tower-level"
+        aria-hidden="true"
+        [class.on]="towerPercent() > 0"
+        [style.bottom.%]="towerPercent()"
+      ></span>
+
+      <div class="tower-rail" aria-hidden="true">
+        <span class="rail-line"></span>
+        <span class="rail-fill" [style.height.%]="towerPercent()"></span>
+        @for (tick of towerTicks; track tick.percent) {
+          <span class="rail-tick" [style.bottom.%]="tick.percent">
+            <i></i><em>{{ tick.meters }}</em>
+          </span>
+        }
+        <span class="rail-marker" [class.boost]="lockedAnswer() !== null" [style.bottom.%]="towerPercent()">
+          <span class="marker-diamond"></span>
+          <span class="marker-label">{{ animatedAltitude() }} m</span>
+          @if (lockedAnswer(); as la) {
+            <span class="marker-gain">+{{ la.meters }} m</span>
+          }
+        </span>
+      </div>
+
+      <div class="tower-summit" [class.reached]="displayedAltitude() >= summit">
+        <span class="summit-diamond" aria-hidden="true"></span>
+        <span>{{ t('play.tower.summit') }} · {{ summit }} m</span>
+      </div>
+    </div>
+
+    <footer class="tower-foot">
+      <div class="tower-alt">
+        <span>{{ t('play.results.altitude') }}</span>
+        <strong>{{ animatedAltitude() }} <em>m</em></strong>
+      </div>
+      <p class="tower-hint">
+        @if (phase() === 'results') {
+          {{ t('play.tower.finalHint') }}
+        } @else if (lockedAnswer(); as la) {
+          {{ t('play.tower.lockedHint', { n: la.meters }) }}
+        } @else {
+          {{ t('play.tower.hint') }}
+        }
+      </p>
+    </footer>
+
+    <p class="sr-only" aria-live="polite">{{ towerAria() }}</p>
+  </aside>
+</ng-template>

@@ -127,23 +127,23 @@ api.MapPost("/guess", (GuessRequest? body, DailyPuzzleGenerator generator, Datas
 
     var question = puzzle.Questions[body.Index];
     var template = QuestionTemplate.All.First(t => t.Id == question.TemplateId);
-    var pool = generator.ComputePool(template);
+    var scoredPool = generator.ComputeScoredPool(day, template);
 
-    var acceptedKeys = pool
-        .SelectMany(e => e.Aliases.Prepend(e.Name).Distinct(StringComparer.OrdinalIgnoreCase), (e, key) => (Key: key, DisplayName: e.Name))
+    var acceptedKeys = scoredPool
+        .SelectMany(a => a.Entity.Aliases.Prepend(a.Entity.Name).Distinct(StringComparer.OrdinalIgnoreCase), (a, key) => (Key: key, DisplayName: a.Entity.Name))
         .ToList();
 
     var result = FuzzyMatcher.Match(body.Guess, acceptedKeys);
     if (result.Correct)
     {
         var normalizedGuess = FuzzyMatcher.Normalize(body.Guess);
-        var match = pool.First(e =>
-            e.Aliases.Prepend(e.Name).Any(k => FuzzyMatcher.Normalize(k) == normalizedGuess));
+        var match = scoredPool.First(a =>
+            a.Entity.Aliases.Prepend(a.Entity.Name).Any(k => FuzzyMatcher.Normalize(k) == normalizedGuess));
         var meters = TierTable.MetersFor(match.Tier);
         return Results.Json(new GuessResponse
         {
             Correct = true,
-            Entity = new EntityGuessDto { Id = match.Id, Name = match.Name, Tier = match.Tier },
+            Entity = new EntityGuessDto { Id = match.Entity.Id, Name = match.Entity.Name, Tier = match.Tier },
             Meters = meters,
         });
     }
@@ -176,17 +176,17 @@ api.MapGet("/daily/{date}/answers", (string date, DailyPuzzleGenerator generator
     var questions = puzzle.Questions.Select(q =>
     {
         var template = QuestionTemplate.All.First(t => t.Id == q.TemplateId);
-        var answers = generator.ComputePool(template)
-            .OrderBy(e => e.Tier)
-            .ThenBy(e => e.Name, StringComparer.Ordinal)
-            .Select(e => new AnswerDto
+        var answers = generator.ComputeScoredPool(day, template)
+            .OrderBy(a => a.Tier)
+            .ThenBy(a => a.Entity.Name, StringComparer.Ordinal)
+            .Select(a => new AnswerDto
             {
-                Id = e.Id,
-                Name = e.Name,
-                Tier = e.Tier,
-                Meters = TierTable.MetersFor(e.Tier),
-                Blurb = e.Blurb,
-                BlurbIt = e.BlurbIt,
+                Id = a.Entity.Id,
+                Name = a.Entity.Name,
+                Tier = a.Tier,
+                Meters = TierTable.MetersFor(a.Tier),
+                Blurb = a.Entity.Blurb,
+                BlurbIt = a.Entity.BlurbIt,
             })
             .ToList();
         return new AnswerQuestionDto { Index = q.Index, Prompt = q.Prompt, PromptIt = q.PromptIt, Answers = answers };

@@ -10,7 +10,9 @@ Deadlock is a trademark of Valve Corporation. No Valve assets are used."
 ## Visual direction (v3)
 - Dark supernatural 1930s–1950s New York Art Deco: restrained palette of page `#10141B`,
   surface `#1B222B`, antique gold `#D5A94F`, muted amber `#A87935`, ivory text `#F1EBDD`,
-  secondary text `#A4A7AC`. Gold is used sparingly; no neon, glassmorphism or heavy glow.
+  secondary text `#A4A7AC`. Gold is used sparingly; no neon and no heavy glow.
+- The play page uses thin-line, translucent frosted panels (compact fields, 1px borders)
+  over the same palette, per the latest user direction; the homepage stays opaque/editorial.
 - System fonts only; no external requests of any kind.
 - Homepage hero artwork is two original SVG image assets: `client/public/assets/city-night.svg`
   (atmospheric skyline) and `client/public/assets/skyscraper.svg` (colossal ziggurat tower),
@@ -41,8 +43,30 @@ The catch: obvious answers score low, obscure ones score high.
 | Meters | 100 | 200 | 350 | 500 | 700 | 900 | 1200 |
 
 - **Summit = 2800 m.** Max possible = 8400 m (7 × 1200).
-- Tiers are baked into the dataset (obscurity), same for everyone all day.
+- **Tier balance is per question, not global.** A raw dataset tier is only the obscurity rank.
+  For each day and template the server turns the pool into a scored pool where:
+  - exactly **one** answer is tier 7 (Patron, 1200 m) — the jackpot;
+  - exactly **one** answer is tier 1 (Urchin, 100 m) — the safe answer;
+  - the remaining `n − 2` answers are spread across tiers 2–6 (one slot per middle tier first,
+    extras dealt high-to-low), ordered by dataset tier ascending;
+  - ties inside the same dataset tier are shuffled with a seed of `"{date}|{templateId}|tiers|Soulspire"`,
+    so the jackpot rotates between days but the result is deterministic for a date/template.
+  - Because every eligible pool has ≥ 10 answers, all tiers 1–7 are always present.
+- The scored pool is the single source of truth for both `/api/guess` and
+  `/api/daily/{date}/answers` (tier + meters are identical in both).
 - Streak = consecutive UTC days with a completed climb (any score). Also track `summitCount`.
+
+## Play page — interactive climb
+- Two-column shell: compact translucent quiz card (~660 px) on the left, sticky tower panel
+  (~400 px) on the right, vertically centered; below 980 px the tower collapses into a compact
+  altitude strip above the card.
+- The tower panel reuses the original `skyscraper.svg` and `city-night.svg` art. A thin rail runs
+  up the tower with altitude ticks (700 / 1400 / 2100 m), a gold fill from the ground to the
+  climber, a diamond marker labelled with the current altitude, and a level line across the
+  tower at the climber's height; floors below that line catch a soft gold light.
+- On a correct (locked) answer the marker glides up, the altitude counter tweens (850 ms),
+  a `+N m` badge pops at the marker, and the progress dots mark the locked question.
+- Results keeps the same tower on the right at the final altitude.
 
 ## Daily puzzle generation (server, deterministic)
 - Seed = SHA-256 of `"{date}|Soulspire"`, UTC date `yyyy-MM-dd`.

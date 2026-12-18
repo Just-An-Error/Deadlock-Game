@@ -15,6 +15,8 @@ Every day (UTC) everyone gets the **same 7 questions**. Each one is a **30-secon
 | Meters | 100 | 200 | 350 | 500 | 700 | 900 | 1200 |
 
 - **Summit = 2800 m** — max possible 8400 m.
+- **Balanced per question** — every question's pool has exactly one jackpot answer (tier 7, 1200 m) and exactly one safe answer (tier 1, 100 m); the rest are spread across the middle tiers. The dataset tier only sets the obscurity order, and the single jackpot rotates day by day.
+- **You watch yourself climb** — the play page shows an Art Deco skyscraper with a climber marker on a vertical rail; each locked answer lifts the marker, lights the floors below it and tweens the altitude counter.
 - Typos get a "did you mean…" suggestion (Levenshtein fuzzy matching, server-side).
 - Streaks, history, and a Wordle-style shareable result (mountain emojis included).
 - Bilingual UI (EN/IT), toggle in the header.
