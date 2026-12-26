@@ -263,6 +263,15 @@
   .mini-sigil {
     display: inline-flex;
     filter: drop-shadow(0 0 6px color-mix(in srgb, var(--tier-color) 55%, transparent));
+
+    &.is-miss {
+      filter: none;
+      opacity: 0.72;
+
+      .mini-badge {
+        color: var(--c-bone-dim);
+      }
+    }
   }
 
   .mini-badge {

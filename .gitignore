@@ -21,3 +21,11 @@ Thumbs.db
 
 # The separate personal portfolio site (own repository)
 Portafoglio/
+
+# Rendering intermediates
+tools/.terminal-*.png
+__pycache__/
+
+# Local preview output and proxy settings
+*-preview*.log
+client/proxy.preview.conf.json

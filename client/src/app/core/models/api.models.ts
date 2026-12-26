@@ -20,7 +20,7 @@ export interface QuestionDto {
 export interface DailyDto {
   date: string; // UTC yyyy-MM-dd
   dayNumber: number; // days since 2026-01-01 UTC
-  summitMeters: number; // 2800
+  summitMeters: number; // 12000
   tiers: TierInfo[];
   questions: QuestionDto[]; // exactly 7
 }
@@ -66,10 +66,10 @@ export const TIER_NAMES = [
   'Patron',
 ] as const;
 
-export const TIER_METERS = [100, 200, 350, 500, 700, 900, 1200] as const;
+export const TIER_METERS = [100, 250, 500, 850, 1300, 2100, 3000] as const;
 
-export const SUMMIT_METERS = 2800;
-export const MAX_METERS = 8400;
+export const SUMMIT_METERS = 12000;
+export const MAX_METERS = 21000;
 
 /** Tier → color ramp, shared by UI and 3D scene (gray → moss → teal → gold). */
 export const TIER_COLORS = [

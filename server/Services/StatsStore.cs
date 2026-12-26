@@ -57,19 +57,22 @@ public sealed class StatsStore
         {
             using var conn = Open();
             using var tx = conn.BeginTransaction();
+            using var cmd = conn.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = """
+                INSERT INTO guess_counts (date, entity_id, count)
+                VALUES ($date, $entityId, 1)
+                ON CONFLICT (date, entity_id) DO UPDATE SET count = count + 1;
+                """;
+            cmd.Parameters.AddWithValue("$date", date);
+            var entityParam = cmd.Parameters.Add("$entityId", SqliteType.Text);
+            cmd.Prepare();
+
             foreach (var entityId in entityIds)
             {
                 // One UPSERT per occurrence: repeats within the same completion accumulate
                 // via ON CONFLICT (count = count + 1), they are not deduplicated.
-                using var cmd = conn.CreateCommand();
-                cmd.Transaction = tx;
-                cmd.CommandText = """
-                    INSERT INTO guess_counts (date, entity_id, count)
-                    VALUES ($date, $entityId, 1)
-                    ON CONFLICT (date, entity_id) DO UPDATE SET count = count + 1;
-                    """;
-                cmd.Parameters.AddWithValue("$date", date);
-                cmd.Parameters.AddWithValue("$entityId", entityId);
+                entityParam.Value = entityId;
                 cmd.ExecuteNonQuery();
             }
             tx.Commit();

@@ -20,10 +20,12 @@ export class HistoryComponent {
   }
 
   protected tierColor(tier: number): string {
+    if (tier <= 0) return '#3a424c';
     return TIER_COLORS[Math.min(7, Math.max(1, tier)) - 1];
   }
 
   protected tierShort(tier: number): string {
+    if (tier <= 0) return '✕';
     return TIER_NAMES[Math.min(7, Math.max(1, tier)) - 1].slice(0, 2);
   }
 }

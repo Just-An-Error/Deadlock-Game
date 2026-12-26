@@ -2,9 +2,18 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.HttpOverrides;
 using Soulspire.Server.Models;
 using Soulspire.Server.Services;
 var builder = WebApplication.CreateBuilder(args);
+
+// ---------- Reverse proxy headers (so rate limiting uses client IP behind Render/Docker proxies) ----------
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
 
 // ---------- JSON (camelCase, contract shapes) ----------
 builder.Services.ConfigureHttpJsonOptions(options =>
@@ -62,6 +71,7 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
+app.UseForwardedHeaders();
 app.UseMiddleware<RequestLoggingMiddleware>();
 app.UseRateLimiter();
 app.UseCors(ClientCorsPolicy);
@@ -112,6 +122,9 @@ api.MapPost("/guess", (GuessRequest? body, DailyPuzzleGenerator generator, Datas
     if (body is null || string.IsNullOrWhiteSpace(body.Guess) || string.IsNullOrWhiteSpace(body.Date))
         return Results.Json(new ErrorResponse { Error = "Malformed body. Required: date, index, guess." }, statusCode: 400);
 
+    if (body.Guess.Length > 100)
+        return Results.Json(new ErrorResponse { Error = "Guess is too long. Maximum length is 100 characters." }, statusCode: 400);
+
     if (!DailyPuzzleGenerator.TryParseDate(body.Date, out var day))
         return Results.Json(new ErrorResponse { Error = "Invalid date. Expected format: yyyy-MM-dd." }, statusCode: 400);
 
@@ -129,16 +142,22 @@ api.MapPost("/guess", (GuessRequest? body, DailyPuzzleGenerator generator, Datas
     var template = QuestionTemplate.All.First(t => t.Id == question.TemplateId);
     var scoredPool = generator.ComputeScoredPool(day, template);
 
-    var acceptedKeys = scoredPool
-        .SelectMany(a => a.Entity.Aliases.Prepend(a.Entity.Name).Distinct(StringComparer.OrdinalIgnoreCase), (a, key) => (Key: key, DisplayName: a.Entity.Name))
-        .ToList();
-
-    var result = FuzzyMatcher.Match(body.Guess, acceptedKeys);
-    if (result.Correct)
+    var normalizedGuess = FuzzyMatcher.Normalize(body.Guess);
+    var exactLookup = new Dictionary<string, ScoredAnswer>(StringComparer.Ordinal);
+    var acceptedKeys = new List<(string Key, string DisplayName)>(scoredPool.Count * 2);
+    foreach (var scored in scoredPool)
     {
-        var normalizedGuess = FuzzyMatcher.Normalize(body.Guess);
-        var match = scoredPool.First(a =>
-            a.Entity.Aliases.Prepend(a.Entity.Name).Any(k => FuzzyMatcher.Normalize(k) == normalizedGuess));
+        foreach (var key in scored.Entity.Aliases.Prepend(scored.Entity.Name).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            var norm = FuzzyMatcher.Normalize(key);
+            if (norm.Length > 0)
+                exactLookup.TryAdd(norm, scored);
+            acceptedKeys.Add((key, scored.Entity.Name));
+        }
+    }
+
+    if (normalizedGuess.Length > 0 && exactLookup.TryGetValue(normalizedGuess, out var match))
+    {
         var meters = TierTable.MetersFor(match.Tier);
         return Results.Json(new GuessResponse
         {
@@ -148,6 +167,7 @@ api.MapPost("/guess", (GuessRequest? body, DailyPuzzleGenerator generator, Datas
         });
     }
 
+    var result = FuzzyMatcher.Match(body.Guess, acceptedKeys);
     if (result.HasSuggestion)
     {
         return Results.Json(new GuessResponse
@@ -201,8 +221,18 @@ api.MapPost("/stats/complete", (StatsCompleteRequest? body, StatsStore stats) =>
     if (body is null || string.IsNullOrWhiteSpace(body.Date))
         return Results.Json(new ErrorResponse { Error = "Malformed body. Required: date." }, statusCode: 400);
 
-    stats.RecordCompletion(body.Date,
-        (body.Entries ?? []).Where(e => !string.IsNullOrWhiteSpace(e.EntityId)).Select(e => e.EntityId!));
+    if (!DailyPuzzleGenerator.TryParseDate(body.Date, out var day))
+        return Results.Json(new ErrorResponse { Error = "Invalid date. Expected format: yyyy-MM-dd." }, statusCode: 400);
+
+    if (body.Entries is { Count: > DailyPuzzleGenerator.QuestionsPerDay })
+        return Results.Json(new ErrorResponse { Error = $"Too many entries. Maximum is {DailyPuzzleGenerator.QuestionsPerDay}." }, statusCode: 400);
+
+    var entityIds = (body.Entries ?? [])
+        .Select(e => e.EntityId?.Trim())
+        .Where(id => !string.IsNullOrWhiteSpace(id) && id.Length <= 128)
+        .Cast<string>();
+
+    stats.RecordCompletion(day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), entityIds);
     return Results.NoContent();
 });
 

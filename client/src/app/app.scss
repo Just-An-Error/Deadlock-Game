@@ -37,7 +37,7 @@
 
 // Full-bleed game pages (homepage and climb) manage their own gutters.
 .shell-main:has(> app-home),
-.shell-main:has(> app-play) {
+.shell-main:has(> app-climb) {
   max-width: none;
   padding: 0;
   min-height: 0;

@@ -1,9 +1,17 @@
 @use './app/core/theme/tokens';
 
+@font-face {
+  font-family: 'Lexend';
+  src: url('/fonts/Lexend.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* ==========================================================================
    Soulspire — global styles & shared design system
-   Dark supernatural art-deco New York: deep charcoal, slate surfaces, antique
-   gold used sparingly, warm ivory type. System fonts only, zero requests.
+   Editorial occult-noir New York: self-hosted Lexend variable font, zero
+   third-party requests, champagne-gold & spectral-jade accents.
    ========================================================================== */
 
 *,
@@ -27,16 +35,16 @@ body {
   margin: 0;
   padding: 0;
   min-height: 100%;
-  color: var(--c-ivory, #f1ebdd);
+  color: var(--c-ivory, #f2f0ec);
   font-family: var(--font-sans, var(--font-body));
   font-size: 16px;
   line-height: 1.62;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  background-color: var(--c-page, #10141b);
+  background-color: var(--c-page, #0c1218);
   background-image:
-    radial-gradient(60% 44% at 82% 0%, rgba(90, 112, 136, 0.1) 0%, rgba(90, 112, 136, 0) 70%),
-    radial-gradient(50% 40% at 6% 100%, rgba(213, 169, 79, 0.05) 0%, rgba(213, 169, 79, 0) 70%);
+    radial-gradient(65% 48% at 78% 8%, rgba(62, 86, 108, 0.16) 0%, rgba(12, 18, 24, 0) 70%),
+    radial-gradient(45% 42% at 12% 96%, rgba(60, 168, 149, 0.06) 0%, rgba(12, 18, 24, 0) 70%);
   background-attachment: fixed;
   overflow-x: clip;
 }
@@ -45,9 +53,10 @@ h1,
 h2,
 h3,
 h4 {
-  font-family: var(--font-serif, var(--font-display));
-  font-weight: 600;
-  color: var(--c-ivory, #f1ebdd);
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  color: var(--c-ivory, #f2f0ec);
   margin-top: 0;
 }
 
@@ -163,41 +172,21 @@ svg {
   }
 }
 
-// Secondary-page surface panel: restrained slate card with hairline border.
+// Secondary-page surface panel: clean minimal frosted obsidian glass (no heavy corner brackets).
 .deco-panel {
   position: relative;
-  background: linear-gradient(180deg, rgba(31, 39, 50, 0.86) 0%, rgba(24, 31, 41, 0.92) 100%);
-  border: 1px solid var(--c-line-soft, rgba(241, 235, 221, 0.09));
-  border-radius: var(--radius-l, 12px);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(241, 235, 221, 0.04);
+  background: rgba(16, 23, 32, 0.62);
+  border: 1px solid rgba(242, 240, 236, 0.1);
+  border-radius: 16px;
+  backdrop-filter: blur(16px) saturate(112%);
+  -webkit-backdrop-filter: blur(16px) saturate(112%);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .deco-panel.deco-corners {
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 7px;
-    border: 1px solid rgba(213, 169, 79, 0.12);
-    border-radius: calc(var(--radius-l, 12px) - 4px);
-    pointer-events: none;
-  }
-
+  &::before,
   &::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    opacity: 0.55;
-    background-image: var(--ornament-corner-tl), var(--ornament-corner-tr), var(--ornament-corner-br), var(--ornament-corner-bl);
-    background-position: top left, top right, bottom right, bottom left;
-    background-repeat: no-repeat;
-    background-size: 26px 26px;
-  }
-
-  @media (max-width: 480px) {
-    &::after {
-      background-size: 20px 20px;
-    }
+    content: none;
   }
 }
 

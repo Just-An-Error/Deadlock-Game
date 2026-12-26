@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
@@ -36,6 +37,8 @@ public sealed class DailyPuzzleGenerator
     private static readonly DateTime Epoch = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
 
     private readonly DatasetFile _dataset;
+    private readonly ConcurrentDictionary<DateOnly, DailyPuzzle> _puzzleCache = new();
+    private readonly ConcurrentDictionary<(DateOnly Date, string TemplateId), IReadOnlyList<ScoredAnswer>> _scoredPoolCache = new();
 
     public DailyPuzzleGenerator(DatasetFile dataset) => _dataset = dataset;
 
@@ -81,28 +84,29 @@ public sealed class DailyPuzzleGenerator
 
     /// <summary>
     /// Assign the tiers a question's pool is actually worth that day.
-    /// Exactly one answer is top tier (1200 m) and exactly one is bottom tier (100 m);
+    /// Exactly one answer is top tier (3000 m) and exactly one is bottom tier (100 m);
     /// the rest are spread across tiers 2–6. Dataset tiers define the obscurity order,
     /// and a date-seeded shuffle inside equal-tier groups rotates the single jackpot
     /// between days while keeping the result deterministic for a given date.
     /// </summary>
-    public IReadOnlyList<ScoredAnswer> ComputeScoredPool(DateOnly date, QuestionTemplate template)
-    {
-        var pool = ComputePool(template);
-        var n = pool.Count;
-        if (n == 0) return [];
-        if (n == 1) return [new ScoredAnswer(pool[0], 4)];
-        if (n == 2)
-            return
-            [
-                new ScoredAnswer(pool[0], BottomTier),
-                new ScoredAnswer(pool[1], TopTier),
-            ];
+    public IReadOnlyList<ScoredAnswer> ComputeScoredPool(DateOnly date, QuestionTemplate template) =>
+        _scoredPoolCache.GetOrAdd((date, template.Id), _ =>
+        {
+            var pool = ComputePool(template);
+            var n = pool.Count;
+            if (n == 0) return [];
+            if (n == 1) return [new ScoredAnswer(pool[0], 4)];
+            if (n == 2)
+                return
+                [
+                    new ScoredAnswer(pool[0], BottomTier),
+                    new ScoredAnswer(pool[1], TopTier),
+                ];
 
-        var ordered = OrderByObscurity(pool, date, template.Id);
-        var tiers = BuildTierDistribution(n);
-        return ordered.Select((entity, i) => new ScoredAnswer(entity, tiers[i])).ToList();
-    }
+            var ordered = OrderByObscurity(pool, date, template.Id);
+            var tiers = BuildTierDistribution(n);
+            return ordered.Select((entity, i) => new ScoredAnswer(entity, tiers[i])).ToList();
+        });
 
     /// <summary>Assigned tier for one matched entity in a specific day's question.</summary>
     public int TierFor(DateOnly date, QuestionTemplate template, Entity entity) =>
@@ -169,27 +173,28 @@ public sealed class DailyPuzzleGenerator
         return new Random(BitConverter.ToInt32(seedBytes, 0));
     }
 
-    public DailyPuzzle Generate(DateOnly date)
-    {
-        var templates = ShuffleTemplates(date);
-        var questions = new List<GeneratedQuestion>(QuestionsPerDay);
-        foreach (var template in templates)
+    public DailyPuzzle Generate(DateOnly date) =>
+        _puzzleCache.GetOrAdd(date, d =>
         {
-            if (questions.Count == QuestionsPerDay)
-                break;
-            var pool = ComputePool(template);
-            if (!IsPoolEligible(pool))
-                continue;
-            questions.Add(new GeneratedQuestion(
-                questions.Count,
-                template.Id,
-                template.PromptEn,
-                template.PromptIt,
-                pool.Count));
-        }
+            var templates = ShuffleTemplates(d);
+            var questions = new List<GeneratedQuestion>(QuestionsPerDay);
+            foreach (var template in templates)
+            {
+                if (questions.Count == QuestionsPerDay)
+                    break;
+                var pool = ComputePool(template);
+                if (!IsPoolEligible(pool))
+                    continue;
+                questions.Add(new GeneratedQuestion(
+                    questions.Count,
+                    template.Id,
+                    template.PromptEn,
+                    template.PromptIt,
+                    pool.Count));
+            }
 
-        return new DailyPuzzle(date.ToString("yyyy-MM-dd"), DayNumberFor(date), questions);
-    }
+            return new DailyPuzzle(d.ToString("yyyy-MM-dd"), DayNumberFor(d), questions);
+        });
 
     /// <summary>Random seeded from SHA256("{date}|Soulspire").</summary>
     private static Random CreateRng(DateOnly date)

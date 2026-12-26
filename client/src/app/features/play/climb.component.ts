@@ -13,8 +13,8 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { AscentBackdropComponent } from './ascent-backdrop.component';
 import { ApiService, describeApiError } from '../../core/services/api.service';
 import {
   ProgressService,
@@ -55,9 +55,9 @@ interface DotView {
   color: string | null;
 }
 
-/** Share-grid emoji per tier (original choice, no game assets). */
-const TIER_EMOJI = ['⚪', '🟤', '🟢', '🔵', '🟣', '🟠', '🟡'] as const;
-const MISS_EMOJI = '⬛';
+/** Share-grid geometric glyphs per tier (no emojis). */
+const TIER_GLYPH = ['·', '▫', '▪', '◇', '◈', '◆', '✦'] as const;
+const MISS_GLYPH = '—';
 
 const RING_RADIUS = 36;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
@@ -77,7 +77,7 @@ const MAX_TIER_METERS = TIER_METERS[TIER_METERS.length - 1];
 @Component({
   selector: 'app-climb',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, NgTemplateOutlet],
+  imports: [RouterLink, AscentBackdropComponent],
   templateUrl: './climb.component.html',
   styleUrl: './climb.component.scss',
 })
@@ -169,6 +169,30 @@ export class ClimbComponent implements AfterViewInit, OnDestroy {
 
   readonly results = computed(() => this.progress.results());
   readonly altitude = computed(() => this.progress.altitude());
+  /** Increments on each locked answer to trigger the upward zip-line surge burst. */
+  readonly surgeCount = signal(0);
+  readonly surgeColor = computed(() => {
+    const la = this.lockedAnswer();
+    return la?.tier ? this.tierColor(la.tier) : '#e2c299';
+  });
+
+  /** Deadlock-themed altitude zone label matching the canvas palette transitions. */
+  readonly zoneName = computed(() => {
+    const alt = this.displayedAltitude();
+    const isIt = this.i18n.lang() === 'it';
+    if (alt >= 9000) return isIt ? 'Fenditura Astrale' : 'Astral Rift';
+    if (alt >= 6000) return isIt ? 'Guglia Centrale' : 'Mid-Town Spire';
+    if (alt >= 3000) return isIt ? 'Binari Sopraelevati' : 'Elevated Tracks';
+    return isIt ? 'Metro e Strade' : 'Subway & Street';
+  });
+
+  readonly zoneTicks = [
+    { meters: 3000, percent: 25 },
+    { meters: 6000, percent: 50 },
+    { meters: 9000, percent: 75 },
+    { meters: SUMMIT_METERS, percent: 100 },
+  ] as const;
+
   readonly summitReached = computed(() => this.altitude() >= SUMMIT_METERS);
   readonly summitGap = computed(() => Math.max(0, SUMMIT_METERS - this.altitude()));
   readonly altitudeRatio = computed(() =>
@@ -247,15 +271,19 @@ export class ClimbComponent implements AfterViewInit, OnDestroy {
   readonly shareText = computed(() => {
     const daily = this.daily();
     const grid = this.results()
-      .map((r) => (r.correct && r.tier ? TIER_EMOJI[r.tier - 1] : MISS_EMOJI))
-      .join('');
+      .map((r) =>
+        r.correct && r.tier
+          ? TIER_GLYPH[Math.min(7, Math.max(1, r.tier)) - 1]
+          : MISS_GLYPH,
+      )
+      .join(' ');
     // Share the real origin instead of a hardcoded domain that may not exist yet.
     const site = typeof location !== 'undefined' ? location.origin : '';
     const lines = [
-      `🏔️ ${this.t('share.headline')}`,
-      `${this.t('home.day')} ${daily?.dayNumber ?? '—'} — ${this.t('share.score', { n: this.altitude() })}`,
+      `${this.t('share.headline')} — ${this.t('home.day')} ${daily?.dayNumber ?? '—'}`,
+      this.t('share.score', { n: this.altitude() }),
       grid,
-      this.streak() > 0 ? `🔥 ${this.t('share.streak', { n: this.streak() })}` : '',
+      this.streak() > 0 ? this.t('share.streak', { n: this.streak() }) : '',
       site,
     ].filter((l) => l !== '');
     return lines.join('\n');
@@ -309,7 +337,7 @@ export class ClimbComponent implements AfterViewInit, OnDestroy {
     });
 
     // UTC-day rollover (tab slept past midnight): reset and refetch.
-    effect(() => {
+    effect((onCleanup) => {
       this.progress.today(); // dependency: current stored "today"
       const check = () => {
         const now = todayUtc();
@@ -321,7 +349,7 @@ export class ClimbComponent implements AfterViewInit, OnDestroy {
         if (document.visibilityState === 'visible') check();
       };
       document.addEventListener('visibilitychange', onVisible);
-      return () => document.removeEventListener('visibilitychange', onVisible);
+      onCleanup(() => document.removeEventListener('visibilitychange', onVisible));
     });
 
     void this.loadDay();
@@ -376,7 +404,13 @@ export class ClimbComponent implements AfterViewInit, OnDestroy {
     void this.loadDay();
   }
 
+  /** Clear today's saved run so the player can replay immediately. */
+  protected playAgain(): void {
+    this.startNewDay(this.progress.today());
+  }
+
   private startNewDay(date: string): void {
+    this.surgeCount.set(0);
     this.progress.resetForNewDate(date);
     this.daily.set(null);
     this.answers.set(null);
@@ -485,6 +519,7 @@ export class ClimbComponent implements AfterViewInit, OnDestroy {
       this.guess.set(locked?.entityName ?? text);
       this.suggestion.set(null);
       this.clearShake();
+      this.surgeCount.update((n) => n + 1);
       this.focusAfterRender('next');
       return;
     }
@@ -678,9 +713,7 @@ export class ClimbComponent implements AfterViewInit, OnDestroy {
       this.history.recordRun(
         date,
         this.altitude(),
-        results
-          .filter((r) => r.correct && r.tier)
-          .map((r) => r.tier as number),
+        results.map((r) => (r.correct && r.tier ? r.tier : 0)),
       );
       if (!this.statsReported) {
         this.statsReported = true;

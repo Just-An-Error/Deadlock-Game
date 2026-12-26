@@ -40,12 +40,12 @@ The catch: obvious answers score low, obscure ones score high.
 
 | Tier | Urchin | Sinner | Trooper | Guardian | Walker | MidBoss | Patron |
 |---|---|---|---|---|---|---|---|
-| Meters | 100 | 200 | 350 | 500 | 700 | 900 | 1200 |
+| Meters | 100 | 250 | 500 | 850 | 1300 | 2100 | 3000 |
 
-- **Summit = 2800 m.** Max possible = 8400 m (7 × 1200).
+- **Summit = 12000 m.** Max possible = 21000 m (7 × 3000).
 - **Tier balance is per question, not global.** A raw dataset tier is only the obscurity rank.
   For each day and template the server turns the pool into a scored pool where:
-  - exactly **one** answer is tier 7 (Patron, 1200 m) — the jackpot;
+  - exactly **one** answer is tier 7 (Patron, 3000 m) — the jackpot;
   - exactly **one** answer is tier 1 (Urchin, 100 m) — the safe answer;
   - the remaining `n − 2` answers are spread across tiers 2–6 (one slot per middle tier first,
     extras dealt high-to-low), ordered by dataset tier ascending;

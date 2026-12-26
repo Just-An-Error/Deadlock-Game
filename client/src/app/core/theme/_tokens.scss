@@ -5,29 +5,29 @@
 
 :root {
   // ============================================================
-  // v1 base — names stay valid; values aligned to the current palette
+  // v1 base — Pinterest Deadlock occult-noir chiaroscuro palette
   // ============================================================
-  --c-bg-900: #0b0e14;
-  --c-bg-800: #10141b;
-  --c-bg-700: #161c25;
-  --c-panel: #1b222be6;
-  --c-line: #28313d;
+  --c-bg-900: #070e10;
+  --c-bg-800: #0b1517;
+  --c-bg-700: #132428;
+  --c-panel: rgba(11, 21, 23, 0.74);
+  --c-line: rgba(240, 236, 228, 0.11);
 
-  // Accent
-  --c-amber: #d5a94f;
-  --c-amber-hi: #eac97c;
-  --c-teal: #2fb894;
-  --c-teal-dim: #1f6e5e;
-  --c-danger: #d76a5a;
+  // Accent — warm candle-amber + spectral mint-cyan
+  --c-amber: #e89f48;
+  --c-amber-hi: #f5c378;
+  --c-teal: #46e0c2;
+  --c-teal-dim: #1d5952;
+  --c-danger: #e07668;
 
   // Text
-  --c-text: #f1ebdd;
-  --c-muted: #a4a7ac;
-  --c-faint: #6c7480;
+  --c-text: #f2f0ec;
+  --c-muted: #98a2ad;
+  --c-faint: #67727e;
 
-  // Typography (system-only stacks — see PRIVACY.md)
-  --font-display: 'Palatino Linotype', 'Book Antiqua', 'Iowan Old Style', Palatino, Georgia, 'Times New Roman', serif;
-  --font-body: 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif;
+  // Typography (self-hosted Lexend variable font — zero third-party requests)
+  --font-display: 'Lexend', system-ui, -apple-system, sans-serif;
+  --font-body: 'Lexend', system-ui, -apple-system, sans-serif;
   --font-mono: ui-monospace, 'Cascadia Code', 'SF Mono', Consolas, Menlo, monospace;
 
   // Spacing / radius / motion
@@ -61,16 +61,16 @@
   // ============================================================
   // Semantic aliases — current visual system
   // ============================================================
-  --c-page: #10141b;
-  --c-surface: #1b222b;
-  --c-surface-raised: #202935;
-  --c-gold: #d5a94f;
-  --c-gold-soft: #eac97c;
-  --c-gold-deep: #a87935;
-  --c-ivory: #f1ebdd;
-  --c-grey: #a4a7ac;
-  --c-line-soft: rgba(241, 235, 221, 0.09);
-  --c-line-gold: rgba(213, 169, 79, 0.38);
+  --c-page: #0b1517;
+  --c-surface: #122024;
+  --c-surface-raised: #182a2f;
+  --c-gold: #e89f48;
+  --c-gold-soft: #f5c378;
+  --c-gold-deep: #b8732a;
+  --c-ivory: #f2efe9;
+  --c-grey: #98a8ab;
+  --c-line-soft: rgba(242, 239, 233, 0.1);
+  --c-line-gold: rgba(232, 159, 72, 0.38);
   --font-serif: var(--font-display);
   --font-sans: var(--font-body);
 

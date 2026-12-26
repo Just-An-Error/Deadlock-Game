@@ -5,6 +5,7 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { StorageService } from './storage.service';
 import { addUtcDays, diffUtcDays, todayUtc } from '../util/uptime';
+import { SUMMIT_METERS } from '../models/api.models';
 import { QUESTION_COUNT } from './progress.service';
 
 /** One finished climb on one UTC date. */
@@ -12,7 +13,7 @@ export interface HistoryEntry {
   date: string; // yyyy-MM-dd UTC
   altitude: number;
   tiersReached: number[]; // tiers of accepted answers, in question order
-  summit: boolean; // altitude >= 2800
+  summit: boolean; // altitude >= 12000
 }
 
 @Injectable({ providedIn: 'root' })
@@ -50,7 +51,7 @@ export class HistoryService {
       date,
       altitude,
       tiersReached: [...tiersReached],
-      summit: altitude >= 2800,
+      summit: altitude >= SUMMIT_METERS,
     };
     const rest = this.entries().filter((e) => e.date !== date);
     const previous = this.entries().find((e) => e.date === date);

@@ -86,7 +86,7 @@ const en: Dict = {
 
   // Share
   'share.headline': 'Soulspire',
-  'share.score': '{n}/2800 m',
+  'share.score': '{n}/12000 m',
   'share.streak': 'streak {n}',
   'share.url': 'https://soulspire.game',
 
@@ -113,7 +113,7 @@ const en: Dict = {
   'about.tiersTitle': 'Tiers & altitude',
   'about.tiers.name': 'Tier',
   'about.tiers.meters': 'Meters',
-  'about.summitLine': 'Reach 2800 m in total to summit. The theoretical maximum is 8400 m (7 × 1200).',
+  'about.summitLine': 'Reach 12000 m in total to summit. The theoretical maximum is 21000 m (7 × 3000).',
   'about.statusTitle': 'Legal note',
   'about.privacyLink': 'Read the privacy note',
   'about.dayNumber': 'Today is day {n} of the climb.',
@@ -248,7 +248,7 @@ const it: Dict = {
   'play.results.newRecord': 'Nuovo record personale!',
 
   'share.headline': 'Soulspire',
-  'share.score': '{n}/2800 m',
+  'share.score': '{n}/12000 m',
   'share.streak': 'serie {n}',
   'share.url': 'https://soulspire.game',
 
@@ -273,7 +273,7 @@ const it: Dict = {
   'about.tiersTitle': 'Livelli e altitudine',
   'about.tiers.name': 'Livello',
   'about.tiers.meters': 'Metri',
-  'about.summitLine': 'Raggiungi 2800 m totali per la vetta. Il massimo teorico è 8400 m (7 × 1200).',
+  'about.summitLine': 'Raggiungi 12000 m totali per la vetta. Il massimo teorico è 21000 m (7 × 3000).',
   'about.statusTitle': 'Nota legale',
   'about.privacyLink': 'Leggi la nota privacy',
   'about.dayNumber': 'Oggi è il giorno {n} della scalata.',

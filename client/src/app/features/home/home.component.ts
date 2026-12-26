@@ -3,17 +3,9 @@ import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
 import { LanguageService } from '../../core/services/language.service';
 import { DailyDto } from '../../core/models/api.models';
-import { todayUtc } from '../../core/util/uptime';
+import { diffUtcDays, todayUtc } from '../../core/util/uptime';
 
 const EPOCH_DATE = '2026-01-01';
-
-function dayNumberBetween(from: string, to: string): number {
-  const [fy, fm, fd] = from.split('-').map(Number) as [number, number, number];
-  const [ty, tm, td] = to.split('-').map(Number) as [number, number, number];
-  return Math.round(
-    (Date.UTC(ty, tm - 1, td) - Date.UTC(fy, fm - 1, fd)) / 86_400_000,
-  );
-}
 
 @Component({
   selector: 'app-home',
@@ -39,8 +31,8 @@ export class HomeComponent {
     this.api.getDaily().then(
       (dto: DailyDto) => this.dayNumber.set(dto.dayNumber),
       () => {
-        // Offline fallback: compute from the epoch date locally.
-        this.dayNumber.set(Math.max(1, dayNumberBetween(EPOCH_DATE, this.today)));
+        // Offline fallback: compute from the epoch date locally (matches server DayNumberFor).
+        this.dayNumber.set(diffUtcDays(this.today, EPOCH_DATE));
       },
     );
   }

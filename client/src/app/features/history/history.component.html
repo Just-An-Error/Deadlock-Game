@@ -70,7 +70,12 @@
           </div>
           <div class="run-tiers" [attr.aria-label]="t('play.results.reviewTitle')">
             @for (tier of entry.tiersReached; track $index) {
-              <span class="mini-sigil" [style.--tier-color]="tierColor(tier)" [title]="t('play.results.reviewTitle')">
+              <span
+                class="mini-sigil"
+                [class.is-miss]="tier <= 0"
+                [style.--tier-color]="tierColor(tier)"
+                [title]="tier <= 0 ? t('play.missed') : t('play.results.reviewTitle')"
+              >
                 <span class="mini-badge" aria-hidden="true">{{ tierShort(tier) }}</span>
               </span>
             }

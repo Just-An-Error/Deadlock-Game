@@ -27,8 +27,11 @@ public class StatsPersistenceTests : IClassFixture<SoulspireTestFactory>
     public async Task Complete_appends_rows_into_guess_counts()
     {
         var client = _factory.CreateClient();
-        var stamp = DateTime.UtcNow.Ticks.ToString();
-        var date = $"20{stamp[^8..^6]}-{stamp[^6..^4]}-{stamp[^4..]}"; // unique-ish UTC-looking date key
+        var date = new DateOnly(2099, 1, 1)
+            .AddDays((int)(DateTime.UtcNow.Ticks % 36500))
+            .ToString("yyyy-MM-dd");
+
+        var before = ReadCount(date, "hero-abrams");
 
         var response = await client.PostAsJsonAsync("/api/stats/complete", new
         {
@@ -37,19 +40,25 @@ public class StatsPersistenceTests : IClassFixture<SoulspireTestFactory>
             entries = new[]
             {
                 new { index = 0, entityId = "hero-abrams", tier = 1 },
-                new { index = 1, entityId = "hero-abrams", tier = 1 }, // same id twice → count 2
+                new { index = 1, entityId = "hero-abrams", tier = 1 }, // same id twice → count +2
                 new { index = 2, entityId = "boss-romeo", tier = 4 },
             },
         });
         Assert.Equal(System.Net.HttpStatusCode.NoContent, response.StatusCode);
 
-        await using var conn = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = DbPath(), Mode = SqliteOpenMode.ReadOnly }.ToString());
+        Assert.Equal(before + 2, ReadCount(date, "hero-abrams"));
+    }
+
+    private static long ReadCount(string date, string entityId)
+    {
+        if (!File.Exists(DbPath())) return 0;
+        using var conn = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = DbPath(), Mode = SqliteOpenMode.ReadOnly }.ToString());
         conn.Open();
         using var cmd = conn.CreateCommand();
         cmd.CommandText = "SELECT count FROM guess_counts WHERE date = $d AND entity_id = $e";
         cmd.Parameters.AddWithValue("$d", date);
-        cmd.Parameters.AddWithValue("$e", "hero-abrams");
-        var count = Convert.ToInt64(cmd.ExecuteScalar());
-        Assert.Equal(2, count);
+        cmd.Parameters.AddWithValue("$e", entityId);
+        var result = cmd.ExecuteScalar();
+        return result is null || result is DBNull ? 0 : Convert.ToInt64(result);
     }
 }

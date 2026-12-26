@@ -8,15 +8,15 @@ All JSON. Dates are UTC `yyyy-MM-dd`.
 {
   "date": "2026-12-17",
   "dayNumber": 1,
-  "summitMeters": 2800,
+  "summitMeters": 12000,
   "tiers": [
     { "tier": 1, "name": "Urchin", "meters": 100 },
-    { "tier": 2, "name": "Sinner", "meters": 200 },
-    { "tier": 3, "name": "Trooper", "meters": 350 },
-    { "tier": 4, "name": "Guardian", "meters": 500 },
-    { "tier": 5, "name": "Walker", "meters": 700 },
-    { "tier": 6, "name": "MidBoss", "meters": 900 },
-    { "tier": 7, "name": "Patron", "meters": 1200 }
+    { "tier": 2, "name": "Sinner", "meters": 250 },
+    { "tier": 3, "name": "Trooper", "meters": 500 },
+    { "tier": 4, "name": "Guardian", "meters": 850 },
+    { "tier": 5, "name": "Walker", "meters": 1300 },
+    { "tier": 6, "name": "MidBoss", "meters": 2100 },
+    { "tier": 7, "name": "Patron", "meters": 3000 }
   ],
   "questions": [
     { "index": 0, "prompt": "Name any Deadlock hero.", "promptIt": "Nomina un qualsiasi eroe di Deadlock.", "templateId": "hero-any", "answerCount": 38 }
@@ -51,7 +51,7 @@ Open by design (documented trade-off; real product would gate it).
   ] }
 ```
 Sorted by tier ascending, then name. The `tier` and `meters` here are the **effective daily
-tiers** (one tier 7 / 1200 m and one tier 1 / 100 m per question, the rest spread across 2–6),
+tiers** (one tier 7 / 3000 m and one tier 1 / 100 m per question, the rest spread across 2–6),
 the same ones `/api/guess` scores with — not the raw dataset tier.
 
 ## POST /api/stats/complete  → 204 No Content

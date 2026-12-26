@@ -2,10 +2,11 @@
 # Deploys the single-container image (Dockerfile at repo root: server + client in wwwroot).
 # Render -> New -> Blueprint -> pick this repo.
 #
-# TODO-OWNER: after the first deploy, set `AllowedOrigins` in the Render dashboard
+# TODO-OWNER: after the first deploy, set `AllowedOrigins__0` in the Render dashboard
 # (Environment) to your client origin, e.g. https://soulspire.netlify.app — only needed
 # for the split-hosting option (client on Netlify, API here). Same-origin deploys
 # (client served from wwwroot by this container) do not need it.
+# Note: persistent `disk:` requires a paid Render plan (e.g. `starter`).
 
 services:
   - type: web
@@ -21,7 +22,7 @@ services:
       - key: ASPNETCORE_URLS
         value: http://+:8080
       # TODO-OWNER: set to your Netlify/site origin (or leave unset for same-origin use)
-      - key: AllowedOrigins
+      - key: AllowedOrigins__0
         sync: false
     disk:
       name: soulspire-data

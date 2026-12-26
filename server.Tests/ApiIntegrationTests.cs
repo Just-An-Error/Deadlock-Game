@@ -32,7 +32,7 @@ public class ApiIntegrationTests : IClassFixture<SoulspireTestFactory>
         Assert.NotNull(body);
         Assert.Equal("2026-12-17", body.Date);
         Assert.Equal(350, body.DayNumber);
-        Assert.Equal(2800, body.SummitMeters);
+        Assert.Equal(5000, body.SummitMeters);
         Assert.Equal(7, body.Tiers.Count);
         Assert.Equal(7, body.Questions.Count);
         Assert.All(body.Questions, q =>
@@ -176,7 +176,7 @@ public class ApiIntegrationTests : IClassFixture<SoulspireTestFactory>
             // One jackpot and one safe answer per question; every tier is represented.
             Assert.Equal(1, question.Answers.Count(a => a.Tier == 7));
             Assert.Equal(1, question.Answers.Count(a => a.Tier == 1));
-            Assert.Equal(1200, question.Answers.Single(a => a.Tier == 7).Meters);
+            Assert.Equal(3000, question.Answers.Single(a => a.Tier == 7).Meters);
             Assert.Equal(100, question.Answers.Single(a => a.Tier == 1).Meters);
             Assert.Equal(
                 Enumerable.Range(1, 7),
@@ -247,7 +247,9 @@ public class ApiIntegrationTests : IClassFixture<SoulspireTestFactory>
     [Fact]
     public async Task Guess_rate_limiter_returns_429_after_40_requests()
     {
-        var client = Client();
+        // Use an isolated factory so this test cannot exhaust the shared fixture's rate-limit bucket.
+        using var isolated = new SoulspireTestFactory();
+        var client = isolated.CreateClient();
         HttpStatusCode last = HttpStatusCode.OK;
         for (var i = 0; i < 45; i++)
         {
